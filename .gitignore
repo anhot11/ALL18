@@ -51,3 +51,8 @@ data/
 # OS
 .DS_Store
 Thumbs.db
+
+# Rust build output and CI-generated native libraries
+rust/target/
+app/src/main/jniLibs/
+artifacts/

@@ -1,5 +1,7 @@
 package com.all18.nativeapp.core.extractor
 
+import com.all18.nativeapp.core.native.NativeCore
+
 import android.util.Log
 import com.all18.nativeapp.core.model.VideoItem
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +65,12 @@ object PornhubExtractor : VideoExtractor {
 
             val resp = client.newCall(req).execute()
             val html = resp.body?.string() ?: return emptyList()
+
+            val nativeItems = NativeCore.parseFeedSafe("Pornhub", html, BASE_URL)
+            if (nativeItems.isNotEmpty()) {
+                Log.d(TAG, "Parsed ${nativeItems.size} videos from $targetUrl (Rust)")
+                return nativeItems
+            }
             val doc = Jsoup.parse(html, BASE_URL)
 
             val cards = doc.select("li[data-video-vkey]")
@@ -172,6 +180,12 @@ object PornhubExtractor : VideoExtractor {
 
             val resp = client.newCall(req).execute()
             val html = resp.body?.string() ?: return@withContext ""
+
+            val nativeStream = NativeCore.extractStreamSafe("Pornhub", html)
+            if (nativeStream.isNotEmpty()) {
+                streamCache[video.id] = nativeStream
+                return@withContext nativeStream
+            }
 
             // 1. Extraer mediaDefinitions desde flashvars
             val mdPattern = Pattern.compile("\"mediaDefinitions\"\\s*:\\s*(\\[\\{.*?\\}\\])")

@@ -15,6 +15,7 @@ jobs:
   build-android:
     name: Compile All18 APK (com.all18.nativeapp)
     runs-on: ubuntu-latest
+    timeout-minutes: 35
 
     steps:
       - name: Checkout Code
@@ -25,6 +26,37 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust -> target
+
+      - name: Setup Android NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27c
+
+      - name: Install cargo-ndk
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+
+      - name: Run Rust unit tests
+        run: |
+          cd rust
+          cargo test --locked
+
+      - name: Build Rust native core for Android
+        run: |
+          cd rust
+          cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o ../app/src/main/jniLibs build --release --locked
+          ls -lh ../app/src/main/jniLibs/*/liball18core.so
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -55,7 +87,7 @@ jobs:
           name: 'All18 APK v1.2.0 (Native Android Official)'
           body: |
             ### 🚀 All18 Android APK v1.2.0 (Official Native Build)
-            Compilado automáticamente mediante GitHub Actions con la arquitectura nativa en Kotlin y Jetpack Compose (`com.all18.nativeapp`).
+            Compilado automáticamente mediante GitHub Actions con la arquitectura nativa en Kotlin + Rust (`com.all18.nativeapp`).
 
             #### 🌟 Características
             - **AllTube**: 100% UI Pornhub nativa con catálogo completo de sitios gratuitos.
@@ -63,6 +95,7 @@ jobs:
             - **𝕏 Feed**: 100% UI Twitter / 𝕏 con pestañas dinámicas y reproductor integrado.
             - **Silencio Total (0 dB)**: Reproducción segura garantizada con `SilentPlayerManager`.
             - **Bypass Anti-Censura**: DNS sobre HTTPS (`AppDns` con Google y Cloudflare DoH) para evasión de bloqueos ISP.
+            - **Rust Core**: parsing HTML, extracción de streams, scraping de fotos y búsqueda del directorio acelerados en Rust.
           files: release_builds/all18.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

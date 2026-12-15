@@ -1,5 +1,7 @@
 package com.all18.nativeapp.core.extractor
 
+import com.all18.nativeapp.core.native.NativeCore
+
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -54,6 +56,19 @@ object PornPicsExtractor {
 
                 val resp = client.newCall(req).execute()
                 val html = resp.body?.string() ?: continue
+
+                val nativePhotos = NativeCore.parseStringList(NativeCore.parsePhotosSafe("pornpics", html))
+                if (nativePhotos.isNotEmpty()) {
+                    var count = 0
+                    for (hdUrl in nativePhotos) {
+                        if (!photoCache.contains(hdUrl)) {
+                            photoCache.add(hdUrl)
+                            count++
+                        }
+                    }
+                    Log.d(TAG, "Scraped $count photos from $targetUrl (Rust, total: ${photoCache.size})")
+                    continue
+                }
                 val matcher = Pattern.compile("data-src=\"(https://cdni\\.pornpics\\.com/[^\"]+\\.jpg)\"").matcher(html)
                 var count = 0
                 while (matcher.find()) {

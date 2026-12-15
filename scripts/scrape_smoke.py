@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Live scraping smoke test for the All18 Rust core.
+
+Fetches each supported source, parses the feed with the Rust parser, extracts a
+stream URL from the first result and checks the photo scrapers. Writes a JSON and
+Markdown report to artifacts/.
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BIN_DIR = os.path.join(ROOT, "rust", "target", "debug")
+OUT_DIR = os.path.join(ROOT, "artifacts")
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+
+FEEDS = [
+    ("Pornhub", "https://www.pornhub.com/video?page=1", "https://www.pornhub.com", {}),
+    ("xHamster", "https://xhamster.com/newest", "https://xhamster.com", {}),
+    ("XVideos", "https://www.xvideos.com/", "https://www.xvideos.com", {}),
+    ("XNXX", "https://www.xnxx.com/best", "https://www.xnxx.com", {}),
+    ("YouPorn", "https://www.youporn.com/porntags/en-espanol/", "https://www.youporn.com",
+     {"Cookie": "age_verified=1; platform=mobile; hasVisited=1; hasAcceptedCookies=1; yp_cookie_accepted=1",
+      "Referer": "https://www.youporn.com/"}),
+    ("Porn300", "https://www.porn300.com/es/", "https://www.porn300.com",
+     {"Referer": "https://www.porn300.com/es/"}),
+    ("PornTrex", "https://www.porntrex.com/latest-updates/", "https://www.porntrex.com",
+     {"Referer": "https://www.porntrex.com/"}),
+    ("JustPorn", "https://www.justporn.com/latest-updates/", "https://www.justporn.com",
+     {"Referer": "https://www.justporn.com/"}),
+    ("Porn.com", "https://es.porn.com/search?q=all&pg=1", "https://es.porn.com",
+     {"Referer": "https://es.porn.com/"}),
+]
+
+PHOTOS = [
+    ("pornpics", "https://www.pornpics.com/"),
+    ("pichunter", "https://www.pichunter.com/"),
+    ("xhamster_photos", "https://xhamster.com/photos"),
+    ("xnxx_models", "https://www.xnxx.com/pornstars"),
+    ("xvideos_models", "https://www.xvideos.com/models"),
+]
+
+
+def fetch(url, headers=None):
+    h = {"User-Agent": UA, "Accept-Language": "es-ES,es;q=0.9,en;q=0.8"}
+    if headers:
+        h.update(headers)
+    req = urllib.request.Request(url, headers=h)
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return r.read().decode("utf-8", "ignore")
+
+
+def run_bin(name, args, stdin_text):
+    proc = subprocess.run(
+        [os.path.join(BIN_DIR, name)] + args,
+        input=stdin_text.encode("utf-8"),
+        capture_output=True,
+        timeout=60,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(proc.stderr.decode("utf-8", "ignore")[:300])
+    return proc.stdout.decode("utf-8", "ignore").strip()
+
+
+def main():
+    os.makedirs(OUT_DIR, exist_ok=True)
+    report = {"feeds": [], "photos": [], "directory": {}, "generatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    failures = 0
+
+    for source, url, base, headers in FEEDS:
+        entry = {"source": source, "url": url, "items": 0, "stream": "", "ok": False, "error": ""}
+        t0 = time.time()
+        try:
+            html = fetch(url, headers)
+            items = json.loads(run_bin("parse_html", [source, base], html))
+            entry["items"] = len(items)
+            if items:
+                page_url = items[0].get("pageUrl", "")
+                entry["sampleTitle"] = items[0].get("title", "")[:80]
+                page_html = fetch(page_url, headers)
+                stream = run_bin("extract_stream", [source], page_html)
+                entry["stream"] = stream[:140]
+                entry["ok"] = bool(stream)
+            else:
+                entry["error"] = "0 items parsed"
+        except Exception as e:
+            entry["error"] = f"{type(e).__name__}: {e}"
+        entry["elapsedSec"] = round(time.time() - t0, 2)
+        if not entry["ok"]:
+            failures += 1
+        report["feeds"].append(entry)
+        print(f"[feed] {source:10} items={entry['items']:3} stream={'OK' if entry['stream'] else 'FAIL'} {entry['elapsedSec']}s {entry['error']}")
+
+    for source, url in PHOTOS:
+        entry = {"source": source, "url": url, "items": 0, "ok": False, "error": ""}
+        t0 = time.time()
+        try:
+            html = fetch(url)
+            data = json.loads(run_bin("parse_photos", [source], html))
+            entry["items"] = len(data)
+            entry["ok"] = len(data) > 0
+            if not entry["ok"]:
+                entry["error"] = "0 items parsed"
+        except Exception as e:
+            entry["error"] = f"{type(e).__name__}: {e}"
+        entry["elapsedSec"] = round(time.time() - t0, 2)
+        if not entry["ok"]:
+            failures += 1
+        report["photos"].append(entry)
+        print(f"[photo] {source:16} items={entry['items']:4} {'OK' if entry['ok'] else 'FAIL'} {entry['elapsedSec']}s {entry['error']}")
+
+    try:
+        with open(os.path.join(ROOT, "app", "src", "main", "assets", "directory.json"), encoding="utf-8") as f:
+            d = json.load(f)
+        cats = d.get("categories", [])
+        sites = sum(len(c.get("sites", [])) for c in cats)
+        report["directory"] = {"categories": len(cats), "sites": sites, "ok": len(cats) > 0 and sites > 0}
+        print(f"[directory] categories={len(cats)} sites={sites}")
+    except Exception as e:
+        report["directory"] = {"ok": False, "error": str(e)}
+        failures += 1
+
+    with open(os.path.join(OUT_DIR, "scrape-report.json"), "w", encoding="utf-8") as f:
+        json.dump(report, f, indent=2, ensure_ascii=False)
+
+    lines = ["# All18 scrape smoke report", "", f"Generated: {report['generatedAt']}", "", "## Feeds", "", "| Source | Items | Stream | Time | Error |", "|---|---:|---|---:|---|"]
+    for e in report["feeds"]:
+        lines.append(f"| {e['source']} | {e['items']} | {'OK' if e['stream'] else 'FAIL'} | {e['elapsedSec']}s | {e['error']} |")
+    lines += ["", "## Photos", "", "| Source | Items | Time | Error |", "|---|---:|---:|---|"]
+    for e in report["photos"]:
+        lines.append(f"| {e['source']} | {e['items']} | {e['elapsedSec']}s | {e['error']} |")
+    lines += ["", f"Directory: {report['directory']}", ""]
+    with open(os.path.join(OUT_DIR, "scrape-report.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+
+    print(f"failures={failures}")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

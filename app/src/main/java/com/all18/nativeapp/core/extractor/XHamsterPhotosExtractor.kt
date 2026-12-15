@@ -1,5 +1,8 @@
 package com.all18.nativeapp.core.extractor
 
+import com.all18.nativeapp.core.native.NativeCore
+import org.json.JSONArray
+
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -38,6 +41,28 @@ object XHamsterPhotosExtractor {
 
             val resp = client.newCall(req).execute()
             val html = resp.body?.string() ?: return@withContext emptyList()
+
+            val nativeRaw = NativeCore.parsePhotosSafe("xhamster_photos", html)
+            if (nativeRaw != null) {
+                try {
+                    val arr = JSONArray(nativeRaw)
+                    for (i in 0 until arr.length()) {
+                        val o = arr.optJSONObject(i) ?: continue
+                        val photoUrl = o.optString("photoUrl")
+                        if (photoUrl.isNotEmpty()) {
+                            cachedPhotos.add(
+                                XHamsterPhoto(
+                                    title = o.optString("title"),
+                                    photoUrl = photoUrl,
+                                    galleryUrl = o.optString("galleryUrl")
+                                )
+                            )
+                        }
+                    }
+                    Log.d(TAG, "Parsed ${cachedPhotos.size} 1000px high-res photos from XHamster (Rust)")
+                    return@withContext cachedPhotos.toList()
+                } catch (_: Exception) {}
+            }
 
             val pattern = Pattern.compile("<a[^>]+href=\"(https://xhamster\\.com/photos/gallery/[^\"]+)\"[^>]*>.*?<img[^>]+src=\"([^\"]+1000\\.jpg)\"", Pattern.DOTALL)
             val matcher = pattern.matcher(html)

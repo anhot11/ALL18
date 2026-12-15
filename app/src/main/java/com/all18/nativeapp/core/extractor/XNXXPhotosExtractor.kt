@@ -1,5 +1,7 @@
 package com.all18.nativeapp.core.extractor
 
+import com.all18.nativeapp.core.native.NativeCore
+
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -40,6 +42,37 @@ object XNXXPhotosExtractor {
 
             val resp = client.newCall(req).execute()
             val html = resp.body?.string() ?: return@withContext emptyList()
+
+            val nativeRaw = NativeCore.parsePhotosSafe("xnxx_models", html)
+            if (nativeRaw != null) {
+                try {
+                    val arr = JSONArray(nativeRaw)
+                    for (i in 0 until arr.length()) {
+                        val o = arr.optJSONObject(i) ?: continue
+                        val gallery = mutableListOf<String>()
+                        val gArr = o.optJSONArray("gallery")
+                        if (gArr != null) {
+                            for (j in 0 until gArr.length()) {
+                                val g = gArr.optString(j)
+                                if (g.isNotEmpty()) gallery.add(g)
+                            }
+                        }
+                        val photo = o.optString("photoUrl").ifEmpty { gallery.firstOrNull() ?: "" }
+                        if (photo.isNotEmpty() || gallery.isNotEmpty()) {
+                            cachedModels.add(
+                                ModelPhoto(
+                                    modelName = o.optString("modelName"),
+                                    modelHandle = o.optString("modelHandle"),
+                                    photoUrl = photo,
+                                    gallery = gallery
+                                )
+                            )
+                        }
+                    }
+                    Log.d(TAG, "Parsed ${cachedModels.size} models and photo galleries from XNXX (Rust)")
+                    return@withContext cachedModels.toList()
+                } catch (_: Exception) {}
+            }
 
             val blocks = html.split("class=\"thumb-block")
             val slugPattern = Pattern.compile("href=\"/pornstar/([^\"]+)\"")

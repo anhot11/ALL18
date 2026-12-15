@@ -1,5 +1,8 @@
 package com.all18.nativeapp.core.extractor
 
+import com.all18.nativeapp.core.native.NativeCore
+import org.json.JSONArray
+
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -40,6 +43,30 @@ object XVideosModelsExtractor {
 
             val resp = client.newCall(req).execute()
             val html = resp.body?.string() ?: return@withContext emptyList()
+
+            val nativeRaw = NativeCore.parsePhotosSafe("xvideos_models", html)
+            if (nativeRaw != null) {
+                try {
+                    val arr = JSONArray(nativeRaw)
+                    for (i in 0 until arr.length()) {
+                        val o = arr.optJSONObject(i) ?: continue
+                        val avatar = o.optString("avatarUrl")
+                        if (avatar.isNotEmpty()) {
+                            cachedModels.add(
+                                XVideosModel(
+                                    name = o.optString("name"),
+                                    handle = o.optString("handle"),
+                                    profileUrl = o.optString("profileUrl"),
+                                    avatarUrl = avatar,
+                                    info = o.optString("info")
+                                )
+                            )
+                        }
+                    }
+                    Log.d(TAG, "Parsed ${cachedModels.size} verified models from XVideos (Rust)")
+                    return@withContext cachedModels.toList()
+                } catch (_: Exception) {}
+            }
 
             val blocks = html.split("class=\"thumb-block")
             val namePattern = Pattern.compile("<p class=\"profile-name\">\\s*<a href=\"([^\"]+)\">([^<]+)</a>")

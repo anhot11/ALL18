@@ -1,5 +1,7 @@
 package com.all18.nativeapp.core.extractor
 
+import com.all18.nativeapp.core.native.NativeCore
+
 import android.util.Base64
 import android.util.Log
 import com.all18.nativeapp.core.model.VideoItem
@@ -61,6 +63,12 @@ object PornComExtractor : VideoExtractor {
 
             val resp = client.newCall(req).execute()
             val html = resp.body?.string() ?: return emptyList()
+
+            val nativeItems = NativeCore.parseFeedSafe("Porn.com", html, BASE_URL)
+            if (nativeItems.isNotEmpty()) {
+                Log.d(TAG, "Parsed ${nativeItems.size} videos from $targetUrl (Rust)")
+                return nativeItems
+            }
 
             val doc = Jsoup.parse(html, BASE_URL)
             val items = doc.select("div.list-global__item")
@@ -208,6 +216,12 @@ object PornComExtractor : VideoExtractor {
                 val resp = client.newCall(req).execute()
                 if (resp.isSuccessful) {
                     val html = resp.body?.string() ?: ""
+
+                    val nativeStream = NativeCore.extractStreamSafe("Porn.com", html)
+                    if (nativeStream.isNotEmpty()) {
+                        streamCache[video.id] = nativeStream
+                        return@withContext nativeStream
+                    }
                     val m3u8Regex = Pattern.compile("(https?://[^\\s\"'<>]+?\\.m3u8[^\\s\"'<>]*)")
                     val mM3u8 = m3u8Regex.matcher(html)
                     if (mM3u8.find()) {
@@ -255,6 +269,12 @@ object PornComExtractor : VideoExtractor {
             }
 
             val html = resp.body?.string() ?: return@withContext ""
+
+            val nativeStream = NativeCore.extractStreamSafe("Porn.com", html)
+            if (nativeStream.isNotEmpty()) {
+                streamCache[video.id] = nativeStream
+                return@withContext nativeStream
+            }
 
             // Look for HLS .m3u8
             val hlsRegex = Pattern.compile("setVideoHLS\\s*\\(\\s*['\"]([^'\"]+)['\"]|(https?://[^\\s\"'<>]+?\\.m3u8[^\\s\"'<>]*)")

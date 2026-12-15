@@ -1,5 +1,7 @@
 package com.all18.nativeapp.core.extractor
 
+import com.all18.nativeapp.core.native.NativeCore
+
 import android.util.Log
 import com.all18.nativeapp.core.model.VideoItem
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +59,12 @@ object XNXXExtractor : VideoExtractor {
 
             val resp = client.newCall(req).execute()
             val html = resp.body?.string() ?: return emptyList()
+
+            val nativeItems = NativeCore.parseFeedSafe("XNXX", html, BASE_URL)
+            if (nativeItems.isNotEmpty()) {
+                Log.d(TAG, "Parsed ${nativeItems.size} videos from $targetUrl (Rust)")
+                return nativeItems
+            }
             val doc = Jsoup.parse(html, BASE_URL)
 
             val cards = doc.select("div.thumb-block")
@@ -77,9 +85,12 @@ object XNXXExtractor : VideoExtractor {
                 }
 
                 // 2. Element parsing
-                val titleElem = card.selectFirst(".title a") ?: card.selectFirst("a.thumb-link")
+                val titleElem = card.selectFirst("a.title") ?: card.selectFirst(".title a") ?: card.selectFirst("a.thumb-link")
                 if (title.isEmpty()) {
                     title = titleElem?.attr("title")?.ifEmpty { titleElem.text() } ?: ""
+                }
+                if (title.contains("thl(")) {
+                    title = card.selectFirst("img")?.attr("alt") ?: ""
                 }
                 if (relHref.isEmpty()) {
                     relHref = titleElem?.attr("href") ?: ""
@@ -104,10 +115,14 @@ object XNXXExtractor : VideoExtractor {
                     title = relHref.substringAfterLast("/").replace("_", " ").replace("-", " ")
                 }
 
-                val duration = card.selectFirst(".duration")?.text() ?: ""
+                val duration = card.selectFirst(".duration")?.text()?.takeIf { it.isNotBlank() }
+                    ?: card.selectFirst(".metadata .left")?.text()
+                    ?: ""
                 val author = card.selectFirst(".name")?.text() ?: "XNXX"
-                val quality = if (card.selectFirst(".video-hd-mark") != null) "HD" else ""
-                val views = card.selectFirst(".spr-views")?.parent()?.text() ?: ""
+                val quality = if (card.selectFirst(".video-hd-mark, .video-hd") != null) "HD" else ""
+                val views = card.selectFirst(".spr-views")?.parent()?.text()?.takeIf { it.isNotBlank() }
+                    ?: card.selectFirst(".metadata .right")?.text()
+                    ?: ""
 
                 var durationSeconds = 0
                 val durMatch = Pattern.compile("(\\d+)\\s*min").matcher(duration)
@@ -150,6 +165,12 @@ object XNXXExtractor : VideoExtractor {
 
             val resp = client.newCall(req).execute()
             val html = resp.body?.string() ?: return@withContext ""
+
+            val nativeStream = NativeCore.extractStreamSafe("XNXX", html)
+            if (nativeStream.isNotEmpty()) {
+                streamCache[video.id] = nativeStream
+                return@withContext nativeStream
+            }
 
             // 1. HLS m3u8
             val hlsP = Pattern.compile("html5player\\.setVideoHLS\\('([^']+)'\\)").matcher(html)

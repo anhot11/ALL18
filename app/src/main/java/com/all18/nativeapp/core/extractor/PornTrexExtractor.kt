@@ -1,5 +1,7 @@
 package com.all18.nativeapp.core.extractor
 
+import com.all18.nativeapp.core.native.NativeCore
+
 import android.util.Log
 import com.all18.nativeapp.core.model.StreamQuality
 import com.all18.nativeapp.core.model.VideoItem
@@ -63,6 +65,12 @@ object PornTrexExtractor : VideoExtractor {
             val resp = client.newCall(req).execute()
             val html = resp.body?.string() ?: return emptyList()
 
+            val nativeItems = NativeCore.parseFeedSafe("PornTrex", html, BASE_URL)
+            if (nativeItems.isNotEmpty()) {
+                Log.d(TAG, "Parsed ${nativeItems.size} videos from $targetUrl (Rust)")
+                return nativeItems
+            }
+
             val doc = Jsoup.parse(html, BASE_URL)
             val boxes = doc.select(".porntrex-box, .video-preview-screen, .item")
             val seenIds = mutableSetOf<String>()
@@ -121,6 +129,12 @@ object PornTrexExtractor : VideoExtractor {
 
             val resp = client.newCall(req).execute()
             val html = resp.body?.string() ?: return@withContext ""
+
+            val nativeStream = NativeCore.extractStreamSafe("PornTrex", html)
+            if (nativeStream.isNotEmpty()) {
+                streamCache[video.id] = nativeStream
+                return@withContext nativeStream
+            }
 
             // 1. Check for 1080p / 720p mp4 stream
             val mp4Matcher = Pattern.compile("(https?://www\\.porntrex\\.com/get_file/[^\"]+\\.mp4/?)").matcher(html)

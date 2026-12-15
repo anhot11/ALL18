@@ -1,5 +1,7 @@
 package com.all18.nativeapp.core.extractor
 
+import com.all18.nativeapp.core.native.NativeCore
+
 import android.util.Log
 import com.all18.nativeapp.core.model.StreamQuality
 import com.all18.nativeapp.core.model.VideoItem
@@ -65,6 +67,12 @@ object YouPornExtractor : VideoExtractor {
 
             val resp = client.newCall(req).execute()
             val html = resp.body?.string() ?: return emptyList()
+
+            val nativeItems = NativeCore.parseFeedSafe("YouPorn", html, BASE_URL)
+            if (nativeItems.isNotEmpty()) {
+                Log.d(TAG, "Parsed ${nativeItems.size} videos from $targetUrl (Rust)")
+                return nativeItems
+            }
 
             val doc = Jsoup.parse(html, BASE_URL)
             val articles = doc.select("article.video-box, article.js_video-box")

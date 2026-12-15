@@ -1,5 +1,7 @@
 package com.all18.nativeapp.core.extractor
 
+import com.all18.nativeapp.core.native.NativeCore
+
 import android.util.Log
 import com.all18.nativeapp.core.model.StreamQuality
 import com.all18.nativeapp.core.model.VideoItem
@@ -33,7 +35,7 @@ object XHamsterExtractor : VideoExtractor {
             "asiático", "asiatico" -> if (page <= 1) "$BASE_URL/categories/asian" else "$BASE_URL/categories/asian/$page"
             "maduras" -> if (page <= 1) "$BASE_URL/categories/mature" else "$BASE_URL/categories/mature/$page"
             "pov" -> if (page <= 1) "$BASE_URL/categories/pov" else "$BASE_URL/categories/pov/$page"
-            else -> if (page <= 1) "$BASE_URL/new" else "$BASE_URL/new/$page"
+            else -> if (page <= 1) "$BASE_URL/newest" else "$BASE_URL/newest/$page"
         }
         Log.d(TAG, "Fetching feed from: $url (page $page, category $category)")
         fetchHtml(url)
@@ -63,6 +65,12 @@ object XHamsterExtractor : VideoExtractor {
 
             val resp = client.newCall(req).execute()
             val html = resp.body?.string() ?: return emptyList()
+
+            val nativeItems = NativeCore.parseFeedSafe("xHamster", html, BASE_URL)
+            if (nativeItems.isNotEmpty()) {
+                Log.d(TAG, "Parsed ${nativeItems.size} videos from $targetUrl (Rust)")
+                return nativeItems
+            }
 
             val doc = Jsoup.parse(html, BASE_URL)
             val thumbLinks = doc.select("a[data-role=thumb-link], a[href*=/videos/]")
@@ -133,6 +141,12 @@ object XHamsterExtractor : VideoExtractor {
 
             val resp = client.newCall(req).execute()
             val html = resp.body?.string() ?: return@withContext ""
+
+            val nativeStream = NativeCore.extractStreamSafe("xHamster", html)
+            if (nativeStream.isNotEmpty()) {
+                streamCache[video.id] = nativeStream
+                return@withContext nativeStream
+            }
 
             // 1. Check for HLS .m3u8 stream
             val hlsMatcher = Pattern.compile("[\"'](https?://[^\"'\\s]+\\.m3u8[^\"'\\s]*)[\"']").matcher(html)

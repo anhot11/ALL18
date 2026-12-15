@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Drive the All18 app on an Android emulator and capture screenshots/logs.
+
+Usage: emulator_smoke.py <apk_path> <output_dir>
+Requires adb on PATH (provided by reactivecircus/android-emulator-runner).
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+PKG = "com.all18.nativeapp"
+ACTIVITY = f"{PKG}/.MainActivity"
+
+
+def adb(*args, capture=True, timeout=60):
+    cmd = ["adb"] + list(args)
+    proc = subprocess.run(cmd, capture_output=capture, timeout=timeout)
+    if capture:
+        return proc.stdout.decode("utf-8", "ignore")
+    return ""
+
+
+def shell(*args, timeout=60):
+    return adb("shell", *args, timeout=timeout)
+
+
+def screenshot(path):
+    with open(path, "wb") as f:
+        proc = subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f, timeout=60)
+    return proc.returncode == 0 and os.path.getsize(path) > 1000
+
+
+def dump_ui(out_dir, name):
+    shell("uiautomator", "dump", "/sdcard/ui.xml")
+    local = os.path.join(out_dir, f"{name}.xml")
+    adb("pull", "/sdcard/ui.xml", local)
+    return local
+
+
+def parse_nodes(xml_path):
+    try:
+        tree = ET.parse(xml_path)
+    except Exception:
+        return []
+    nodes = []
+    for el in tree.iter("node"):
+        bounds = el.attrib.get("bounds", "")
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
+        if not m:
+            continue
+        x1, y1, x2, y2 = map(int, m.groups())
+        nodes.append({
+            "text": el.attrib.get("text", ""),
+            "desc": el.attrib.get("content-desc", ""),
+            "cls": el.attrib.get("class", ""),
+            "clickable": el.attrib.get("clickable", "false") == "true",
+            "cx": (x1 + x2) // 2,
+            "cy": (y1 + y2) // 2,
+            "x1": x1, "y1": y1, "x2": x2, "y2": y2,
+        })
+    return nodes
+
+
+def tap_node(node):
+    shell("input", "tap", str(node["cx"]), str(node["cy"]))
+
+
+def find_node(nodes, *, desc=None, text=None, contains=None, cls=None):
+    for n in nodes:
+        if desc is not None and n["desc"] == desc:
+            return n
+        if text is not None and n["text"] == text:
+            return n
+        if contains is not None and contains.lower() in (n["text"] + " " + n["desc"]).lower():
+            return n
+        if cls is not None and n["cls"] == cls:
+            return n
+    return None
+
+
+def main():
+    if len(sys.argv) < 3:
+        print("usage: emulator_smoke.py <apk> <out_dir>")
+        return 2
+    apk, out_dir = sys.argv[1], sys.argv[2]
+    os.makedirs(out_dir, exist_ok=True)
+    report = {"steps": [], "crashes": [], "ok": False}
+
+    print(adb("install", "-r", apk, timeout=180))
+    shell("logcat", "-c")
+    shell("am", "start", "-W", "-n", ACTIVITY)
+    time.sleep(15)
+
+    steps = [
+        ("01-alltube", None, "all"),
+        ("02-tiktok", "TikTok", None),
+        ("03-directory", "Directorio", None),
+        ("04-xfeed", "𝕏", None),
+        ("05-profile", "Perfil", None),
+    ]
+    for name, desc, text in steps:
+        if desc or text:
+            xml = dump_ui(out_dir, name)
+            nodes = parse_nodes(xml)
+            node = find_node(nodes, desc=desc) if desc else find_node(nodes, text=text)
+            if node is None:
+                # Fallback: tap bottom navigation by position (5 equal slots).
+                size = shell("wm", "size")
+                m = re.search(r"(\d+)x(\d+)", size)
+                w, h = (int(m.group(1)), int(m.group(2))) if m else (1080, 2400)
+                slot = {"TikTok": 1, "Directorio": 2, "𝕏": 3, "Perfil": 4, "all": 0}.get(desc or text, 0)
+                shell("input", "tap", str(int(w * (slot + 0.5) / 5)), str(int(h * 0.96)))
+                print(f"[nav] {name}: fallback tap slot {slot}")
+            else:
+                tap_node(node)
+                print(f"[nav] {name}: tapped {node['desc'] or node['text']}")
+        time.sleep(10)
+        png = os.path.join(out_dir, f"{name}.png")
+        ok = screenshot(png)
+        xml = dump_ui(out_dir, name)
+        nodes = parse_nodes(xml)
+        texts = [n["text"] for n in nodes if n["text"]][:12]
+        report["steps"].append({"name": name, "screenshot": ok, "texts": texts})
+        print(f"[step] {name} screenshot={ok} texts={texts[:5]}")
+
+    # Directory search test: tap the search field and type a query.
+    xml = dump_ui(out_dir, "03-directory")
+    nodes = parse_nodes(xml)
+    search_node = find_node(nodes, contains="Buscar entre")
+    if search_node is None:
+        search_node = find_node(nodes, cls="android.widget.EditText")
+    if search_node is not None:
+        tap_node(search_node)
+        time.sleep(1)
+        shell("input", "text", "porn")
+        time.sleep(3)
+        shell("input", "keyevent", "4")  # hide keyboard
+        time.sleep(1)
+        screenshot(os.path.join(out_dir, "06-directory-search.png"))
+        dump_ui(out_dir, "06-directory-search")
+        report["steps"].append({"name": "06-directory-search", "screenshot": True})
+        print("[search] directory query typed")
+    else:
+        print("[search] directory search field not found")
+
+    logcat = adb("logcat", "-d", "-v", "time")
+    with open(os.path.join(out_dir, "logcat.txt"), "w", encoding="utf-8") as f:
+        f.write(logcat)
+    crashes = [line for line in logcat.splitlines() if "FATAL EXCEPTION" in line or f"Process: {PKG}" in line]
+    report["crashes"] = crashes
+    report["ok"] = len(crashes) == 0 and all(s.get("screenshot") for s in report["steps"])
+
+    with open(os.path.join(out_dir, "emulator-report.json"), "w", encoding="utf-8") as f:
+        json.dump(report, f, indent=2, ensure_ascii=False)
+    print(json.dumps({"ok": report["ok"], "crashes": crashes}, ensure_ascii=False))
+    return 0 if report["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,5 +1,7 @@
 package com.all18.nativeapp.core.extractor
 
+import com.all18.nativeapp.core.native.NativeCore
+
 import android.util.Log
 import com.all18.nativeapp.core.model.StreamQuality
 import com.all18.nativeapp.core.model.VideoItem
@@ -63,6 +65,12 @@ object Porn300Extractor : VideoExtractor {
 
             val resp = client.newCall(req).execute()
             val html = resp.body?.string() ?: return emptyList()
+
+            val nativeItems = NativeCore.parseFeedSafe("Porn300", html, BASE_URL)
+            if (nativeItems.isNotEmpty()) {
+                Log.d(TAG, "Parsed ${nativeItems.size} videos from $targetUrl (Rust)")
+                return nativeItems
+            }
 
             val doc = Jsoup.parse(html, BASE_URL)
             val items = doc.select("li.grid__item--video-thumb, li.grid__item")
@@ -131,6 +139,12 @@ object Porn300Extractor : VideoExtractor {
 
             val resp = client.newCall(req).execute()
             val html = resp.body?.string() ?: return@withContext ""
+
+            val nativeStream = NativeCore.extractStreamSafe("Porn300", html)
+            if (nativeStream.isNotEmpty()) {
+                streamCache[video.id] = nativeStream
+                return@withContext nativeStream
+            }
 
             // 1. Direct <source src="...">
             val sourceMatcher = Pattern.compile("<source[^>]+src=[\"']([^\"']+\\.mp4[^\"']*)[\"']").matcher(html)

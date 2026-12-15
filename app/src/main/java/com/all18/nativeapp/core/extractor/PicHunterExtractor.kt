@@ -1,5 +1,7 @@
 package com.all18.nativeapp.core.extractor
 
+import com.all18.nativeapp.core.native.NativeCore
+
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -33,7 +35,7 @@ object PicHunterExtractor {
         )
 
         val seen = mutableSetOf<String>()
-        val imgPattern = Pattern.compile("(https?://cdn\\d*\\.pichunter\\.com/media/posts/[^\"']+\\.(?:jpg|jpeg|webp))")
+        val imgPattern = Pattern.compile("(https?://cdn[^/]*\\.pichunter\\.com/(?:media/posts|uploads)/[^\"']+\\.(?:jpg|jpeg|webp))")
 
         for (url in targetUrls) {
             try {
@@ -45,6 +47,16 @@ object PicHunterExtractor {
 
                 val resp = client.newCall(req).execute()
                 val html = resp.body?.string() ?: continue
+
+                val nativePhotos = NativeCore.parseStringList(NativeCore.parsePhotosSafe("pichunter", html))
+                if (nativePhotos.isNotEmpty()) {
+                    for (imgUrl in nativePhotos) {
+                        if (seen.add(imgUrl)) {
+                            photoCache.add(imgUrl)
+                        }
+                    }
+                    continue
+                }
 
                 val matcher = imgPattern.matcher(html)
                 while (matcher.find()) {

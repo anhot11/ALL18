@@ -1,5 +1,7 @@
 package com.all18.nativeapp.core.repository
 
+import com.all18.nativeapp.core.native.NativeCore
+
 import android.content.Context
 import android.util.Log
 import com.all18.nativeapp.core.model.AdultCategory
@@ -33,6 +35,12 @@ object DirectoryRepository {
                 val inputStream = assetManager.open("directory.json")
                 val reader = BufferedReader(InputStreamReader(inputStream, Charsets.UTF_8))
                 val jsonString = reader.use { it.readText() }
+
+                // Parse and index the 2,284-site directory in Rust for fast search.
+                val nativeCount = NativeCore.directoryInitSafe(jsonString)
+                if (nativeCount >= 0) {
+                    Log.d(TAG, "Rust directory index initialized: $nativeCount sites")
+                }
 
                 val root = JSONObject(jsonString)
                 val categoriesArray = root.optJSONArray("categories") ?: return@withContext
@@ -111,6 +119,8 @@ object DirectoryRepository {
     fun search(query: String, group: DirectoryGroup = DirectoryGroup.ALL): List<AdultSite> {
         val q = query.trim().lowercase()
         if (q.isEmpty()) return emptyList()
+
+        NativeCore.directorySearchSafe(q, group.key)?.let { return it }
 
         val baseSites = if (group == DirectoryGroup.ALL) {
             allSitesList
