@@ -113,7 +113,7 @@ class FeedFreshnessManagerTest {
         val sources = listOf("Pornhub", "XVideos", "TNAFlix")
         val lists = sources.mapIndexed { sIdx, src ->
             (1..4).map { i ->
-                video("s${sIdx}_$i", src, "Unique ${src.lowercase()} word${'a' + sIdx}${'a' + i} title")
+                video("s${sIdx}_$i", src, "${src.lowercase()} alpha${'a' + sIdx}${'a' + i} beta${'b' + i} gamma${'c' + i}")
             }
         }
         val result = FeedFreshnessManager.interweaveDiverse(lists, cycleSeed = 11)
