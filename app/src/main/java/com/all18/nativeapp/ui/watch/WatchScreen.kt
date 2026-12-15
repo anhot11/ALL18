@@ -3,6 +3,7 @@
 package com.all18.nativeapp.ui.watch
 
 import android.app.Activity
+import androidx.activity.compose.BackHandler
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
@@ -322,6 +323,7 @@ fun WatchScreen(
             onBack()
         }
     }
+    BackHandler(onBack = handleBack)
 
     Scaffold(
         containerColor = AmoledBlack,

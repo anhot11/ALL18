@@ -127,9 +127,15 @@ def main():
         report["steps"].append({"name": name, "screenshot": ok, "texts": texts})
         print(f"[step] {name} screenshot={ok} texts={texts[:5]}")
 
-    # Vault end-to-end test: open the first video, download it, then open Vault.
+    # Vault end-to-end test: go to AllTube, open the first video, download it, then open Vault.
     xml = dump_ui(out_dir, "06-vault-before")
     nodes = parse_nodes(xml)
+    all_tab = find_node(nodes, text="all")
+    if all_tab is not None:
+        tap_node(all_tab)
+        time.sleep(6)
+        xml = dump_ui(out_dir, "06-vault-before")
+        nodes = parse_nodes(xml)
     source_chip = find_node(nodes, text="SunPorno")
     if source_chip is not None:
         tap_node(source_chip)
