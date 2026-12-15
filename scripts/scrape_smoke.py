@@ -148,12 +148,40 @@ def main():
         report["photos"].append(entry)
         print(f"[photo] {source:16} items={entry['items']:4} {'OK' if entry['ok'] else 'FAIL'} {entry['elapsedSec']}s {entry['error']}")
 
+    # Pornhub real-scraping checks: 4K category + search with HD filter.
+    ph_checks = []
+    for label, url in [
+        ("4k", "https://www.pornhub.com/video?hd=1&quality=4k&page=1"),
+        ("search_pov", "https://www.pornhub.com/video/search?search=pov&hd=1&page=1"),
+    ]:
+        entry = {"check": label, "url": url, "items": 0, "stream": "", "ok": False, "error": ""}
+        try:
+            html = fetch(url, {"Referer": "https://www.pornhub.com/"})
+            items = json.loads(run_bin("parse_html", ["Pornhub", "https://www.pornhub.com"], html))
+            entry["items"] = len(items)
+            if items:
+                entry["sample"] = {k: items[0].get(k) for k in ["title", "quality", "views", "author", "durationText"]}
+                page_html = fetch(items[0].get("pageUrl", ""), {"Referer": "https://www.pornhub.com/"})
+                stream = run_bin("extract_stream", ["Pornhub"], page_html)
+                entry["stream"] = stream[:140]
+                entry["ok"] = bool(stream)
+        except Exception as e:
+            entry["error"] = f"{type(e).__name__}: {e}"
+        if not entry["ok"]:
+            feed_failures += 1
+        ph_checks.append(entry)
+        print(f"[pornhub] {label:10} items={entry['items']:3} stream={'OK' if entry['stream'] else 'FAIL'} {entry['error']}")
+    report["pornhub"] = ph_checks
+
     with open(os.path.join(OUT_DIR, "scrape-report.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2, ensure_ascii=False)
 
     lines = ["# All18 scrape smoke report", "", f"Generated: {report['generatedAt']}", "", "## Feeds", "", "| Source | Items | HD | Stream | Parse ms | MB/s | Time | Error |", "|---|---:|---:|---|---:|---:|---:|---|"]
     for e in report["feeds"]:
         lines.append(f"| {e['source']} | {e['items']} | {e.get('hdItems', 0)} | {'OK' if e['stream'] else 'FAIL'} | {e.get('parseAvgMs','-')} | {e.get('parseMbPerSec','-')} | {e['elapsedSec']}s | {e['error']} |")
+    lines += ["", "## Pornhub real scraping", "", "| Check | Items | Stream | Sample | Error |", "|---|---:|---|---|---|"]
+    for e in report.get("pornhub", []):
+        lines.append(f"| {e['check']} | {e['items']} | {'OK' if e['stream'] else 'FAIL'} | {str(e.get('sample',''))[:120]} | {e['error']} |")
     lines += ["", "## Photos", "", "| Source | Items | Time | Error |", "|---|---:|---:|---|"]
     for e in report["photos"]:
         lines.append(f"| {e['source']} | {e['items']} | {e['elapsedSec']}s | {e['error']} |")

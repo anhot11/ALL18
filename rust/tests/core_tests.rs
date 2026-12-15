@@ -184,3 +184,34 @@ fn parses_youjizz_feed_and_stream() {
     let page = r#"{"quality":"480","filename":"\/\/cdn.youjizz.com\/480.mp4"},{"quality":"720","filename":"\/\/cdn.youjizz.com\/720.mp4"}"#;
     assert_eq!(stream::extract_stream("YouJizz", page), "https://cdn.youjizz.com/720.mp4");
 }
+
+#[test]
+fn parses_pornhub_4k_metadata() {
+    let html = r#"
+    <li data-video-vkey="k4">
+      <div class="title"><a href="/view_video.php?viewkey=k4">Amazing 4K clip</a></div>
+      <img src="https://cdn.phncdn.com/t.jpg" alt="Amazing 4K clip">
+      <var class="duration">12:34</var>
+      <span class="views"><var>1.5M</var> vistas</span>
+      <div class="videoUploaderBlock"><a href="/pornstar/test">Test Uploader</a></div>
+    </li>"#;
+    let items = feed::parse_feed("Pornhub", html, "https://www.pornhub.com");
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0].quality, "4K");
+    assert_eq!(items[0].views, "1.5M");
+    assert_eq!(items[0].author, "Test Uploader");
+    assert_eq!(items[0].duration_seconds, 754);
+}
+
+#[test]
+fn extracts_pornhub_highest_hls_height() {
+    let html = r#"var flashvars = {"mediaDefinitions":[
+        {"format":"hls","height":240,"quality":"240","videoUrl":"https://cdn.example.com/240/master.m3u8"},
+        {"format":"hls","height":1080,"quality":"1080","videoUrl":"https://cdn.example.com/1080/master.m3u8"},
+        {"format":"hls","height":720,"quality":"720","videoUrl":"https://cdn.example.com/720/master.m3u8"}
+    ]};"#;
+    assert_eq!(
+        stream::extract_stream("Pornhub", html),
+        "https://cdn.example.com/1080/master.m3u8"
+    );
+}

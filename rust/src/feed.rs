@@ -106,6 +106,7 @@ fn parse_pornhub(html: &str, base_url: &str) -> Vec<VideoItem> {
             img.map(|e| attr(e, "data-src")).unwrap_or_default(),
             img.map(|e| attr(e, "src")).unwrap_or_default(),
             img.map(|e| attr(e, "data-thumb_url")).unwrap_or_default(),
+            img.map(|e| attr(e, "data-image")).unwrap_or_default(),
             first(card, "a.imageLink").map(|e| attr(e, "data-poster")).unwrap_or_default(),
         ];
         let mut thumb = pick_thumb(&candidates);
@@ -137,9 +138,12 @@ fn parse_pornhub(html: &str, base_url: &str) -> Vec<VideoItem> {
             .trim()
             .to_string();
         let views = if views.is_empty() { "120K".to_string() } else { views };
-        let has_hd = first(card, ".hd-thumbnail, .hd, [class*='hd']").is_some()
-            || title.to_lowercase().contains("hd");
-        let quality = if has_hd { "HD" } else { "" };
+        let title_lower = title.to_lowercase();
+        let quality = if title_lower.contains("4k") || title_lower.contains("2160") {
+            "4K"
+        } else {
+            "HD"
+        };
 
         out.push(VideoItem {
             id: vkey,

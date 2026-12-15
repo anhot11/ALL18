@@ -22,20 +22,29 @@ object PornhubExtractor : VideoExtractor {
     private val client get() = com.all18.nativeapp.core.network.AppNetworkClient.client
 
     private const val BASE_URL = "https://www.pornhub.com"
-    private const val UA = "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36"
+    private const val UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
     private const val COOKIE = "accessAgeDisclaimerPH=1; platform=mobile; hasVisited=1; hasAcceptedCookies=1"
 
     private val streamCache = ConcurrentHashMap<String, String>()
 
     override suspend fun getFeed(page: Int, category: String): List<VideoItem> = withContext(Dispatchers.IO) {
-        val path = when (category.lowercase()) {
+        val cat = category.trim().lowercase()
+        val path = when (cat) {
+            "", "todos", "all" -> "/video?hd=1&page=$page"
             "verificados", "verified" -> "/video?o=m&hd=1&page=$page"
             "populares", "popular", "best" -> "/video?o=mv&hd=1&page=$page"
-            "amateur" -> "/video?c=3&hd=1&page=$page"
-            "hd" -> "/video?hd=1&page=$page"
             "trending" -> "/video?o=tr&hd=1&page=$page"
-            "latinas" -> "/video/search?search=latinas&hd=1&page=$page"
-            else -> "/video?hd=1&page=$page"
+            "hd" -> "/video?hd=1&page=$page"
+            "4k" -> "/video?hd=1&quality=4k&page=$page"
+            "amateur" -> "/video?c=3&hd=1&page=$page"
+            else -> {
+                val encodedCat = try {
+                    URLEncoder.encode(category.trim(), "UTF-8")
+                } catch (_: Exception) {
+                    category.trim().replace(" ", "+")
+                }
+                "/video/search?search=$encodedCat&hd=1&page=$page"
+            }
         }
         val url = "$BASE_URL$path"
         Log.d(TAG, "Fetching feed from: $url (page $page, category $category)")
@@ -48,7 +57,7 @@ object PornhubExtractor : VideoExtractor {
         } catch (_: Exception) {
             query.trim().replace(" ", "+")
         }
-        val url = "$BASE_URL/video/search?search=$encoded&page=$page"
+        val url = "$BASE_URL/video/search?search=$encoded&hd=1&page=$page"
         Log.d(TAG, "Searching: $url")
         fetchAndParse(url)
     }
@@ -68,8 +77,13 @@ object PornhubExtractor : VideoExtractor {
 
             val nativeItems = NativeCore.parseFeedSafe("Pornhub", html, BASE_URL)
             if (nativeItems.isNotEmpty()) {
-                Log.d(TAG, "Parsed ${nativeItems.size} videos from $targetUrl (Rust)")
-                return nativeItems
+                val items = if (targetUrl.contains("quality=4k", ignoreCase = true)) {
+                    nativeItems.map { it.copy(quality = "4K") }
+                } else {
+                    nativeItems
+                }
+                Log.d(TAG, "Parsed ${items.size} videos from $targetUrl (Rust)")
+                return items
             }
             val doc = Jsoup.parse(html, BASE_URL)
 

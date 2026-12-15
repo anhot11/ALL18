@@ -19,7 +19,7 @@ pub fn extract_stream(source: &str, html: &str) -> String {
 }
 
 fn parse_media_definitions(html: &str) -> Vec<Value> {
-    let re = regex(r#"(?s)"mediaDefinitions"\s*:\s*(\[\{.*?\}\])"#);
+    let re = regex(r#"(?s)"mediaDefinitions"\s*:\s*(\[\s*\{.*?\}\s*\])"#);
     if let Some(c) = re.captures(html) {
         let raw = c[1].replace("\\/", "/");
         if let Ok(Value::Array(arr)) = serde_json::from_str::<Value>(&raw) {
@@ -32,27 +32,46 @@ fn parse_media_definitions(html: &str) -> Vec<Value> {
 fn extract_pornhub(html: &str) -> String {
     let defs = parse_media_definitions(html);
     let mut best_hls = String::new();
+    let mut best_hls_height = -1i32;
+    let mut best_mp4 = String::new();
+    let mut best_mp4_height = -1i32;
     let mut fallback_hls = String::new();
     let mut fallback_mp4 = String::new();
     for item in defs {
         let format = item.get("format").and_then(|v| v.as_str()).unwrap_or("");
         let video_url = item.get("videoUrl").and_then(|v| v.as_str()).unwrap_or("");
-        let quality = item.get("quality").and_then(|v| v.as_str()).unwrap_or("");
         if video_url.is_empty() {
             continue;
         }
+        let height = item
+            .get("height")
+            .and_then(|v| v.as_i64())
+            .map(|v| v as i32)
+            .or_else(|| item.get("quality").and_then(|v| v.as_str()).and_then(|q| q.parse::<i32>().ok()))
+            .unwrap_or(0);
         if format.eq_ignore_ascii_case("hls") {
-            if quality == "720" || quality == "1080" {
+            if height > best_hls_height {
+                best_hls_height = height;
                 best_hls = video_url.to_string();
-            } else if fallback_hls.is_empty() {
+            }
+            if fallback_hls.is_empty() {
                 fallback_hls = video_url.to_string();
             }
-        } else if format.eq_ignore_ascii_case("mp4") && fallback_mp4.is_empty() {
-            fallback_mp4 = video_url.to_string();
+        } else if format.eq_ignore_ascii_case("mp4") {
+            if height > best_mp4_height {
+                best_mp4_height = height;
+                best_mp4 = video_url.to_string();
+            }
+            if fallback_mp4.is_empty() {
+                fallback_mp4 = video_url.to_string();
+            }
         }
     }
     if !best_hls.is_empty() {
         return best_hls;
+    }
+    if !best_mp4.is_empty() {
+        return best_mp4;
     }
     if !fallback_hls.is_empty() {
         return fallback_hls;
