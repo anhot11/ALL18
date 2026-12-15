@@ -1,0 +1,59 @@
+name: Emulator Test (All18)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  emulator:
+    name: Run All18 on Android Emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Download APK from release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p apk
+          gh release download v1.2.0 -R "${{ github.repository }}" -p all18.apk -D apk --clobber
+          ls -lh apk/all18.apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run emulator, install APK and capture screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            mkdir -p screenshots
+            adb install -r apk/all18.apk
+            adb logcat -c
+            adb shell am start -W -n com.all18.nativeapp/.MainActivity
+            sleep 20
+            adb exec-out screencap -p > screenshots/01-home.png
+            adb shell uiautomator dump /sdcard/ui.xml || true
+            adb pull /sdcard/ui.xml screenshots/ui-home.xml || true
+            adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" > screenshots/activity.txt || true
+            adb logcat -d -v time > screenshots/logcat.txt || true
+            adb shell wm size > screenshots/wm-size.txt || true
+            ls -lh screenshots
+
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: all18-emulator-screenshots
+          path: screenshots/
+          if-no-files-found: warn
