@@ -35,7 +35,7 @@ object XHamsterExtractor : VideoExtractor {
             "asiático", "asiatico" -> if (page <= 1) "$BASE_URL/categories/asian" else "$BASE_URL/categories/asian/$page"
             "maduras" -> if (page <= 1) "$BASE_URL/categories/mature" else "$BASE_URL/categories/mature/$page"
             "pov" -> if (page <= 1) "$BASE_URL/categories/pov" else "$BASE_URL/categories/pov/$page"
-            else -> if (page <= 1) "$BASE_URL/newest" else "$BASE_URL/newest/$page"
+            else -> if (page <= 1) "$BASE_URL/categories/hd" else "$BASE_URL/categories/hd/$page"
         }
         Log.d(TAG, "Fetching feed from: $url (page $page, category $category)")
         fetchHtml(url)

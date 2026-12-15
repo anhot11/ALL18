@@ -27,7 +27,7 @@ object SunPornoExtractor : VideoExtractor {
     private val streamCache = ConcurrentHashMap<String, String>()
 
     override suspend fun getFeed(page: Int, category: String): List<VideoItem> = withContext(Dispatchers.IO) {
-        val url = if (page <= 1) "$BASE_URL/" else "$BASE_URL/?page=$page"
+        val url = if (page <= 1) "$BASE_URL/hd/" else "$BASE_URL/hd/?page=$page"
         Log.d(TAG, "Fetching SunPorno feed: $url")
         fetchAndParse(url)
     }

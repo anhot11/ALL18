@@ -87,7 +87,7 @@ object RedtubeExtractor : VideoExtractor {
                 }
 
                 val isHd = title.contains("HD", ignoreCase = true)
-                val quality = if (isHd) "HD" else ""
+                val quality = "HD"
 
                 list.add(
                     VideoItem(

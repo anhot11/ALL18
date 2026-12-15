@@ -31,8 +31,8 @@ object JustPornExtractor : VideoExtractor {
             "amateur" -> if (page <= 1) "$BASE_URL/search/amateur/" else "$BASE_URL/search/amateur/$page/"
             "hd" -> if (page <= 1) "$BASE_URL/hd-videos/" else "$BASE_URL/hd-videos/$page/"
             "latinas" -> if (page <= 1) "$BASE_URL/search/latinas/" else "$BASE_URL/search/latinas/$page/"
-            "trending" -> if (page <= 1) "$BASE_URL/" else "$BASE_URL/latest-updates/$page/"
-            else -> if (page <= 1) "$BASE_URL/latest-updates/" else "$BASE_URL/latest-updates/$page/"
+            "trending" -> if (page <= 1) "$BASE_URL/hd-videos/" else "$BASE_URL/hd-videos/$page/"
+            else -> if (page <= 1) "$BASE_URL/hd-videos/" else "$BASE_URL/hd-videos/$page/"
         }
 
         Log.d(TAG, "Fetching feed from: $url (page $page, category $category)")

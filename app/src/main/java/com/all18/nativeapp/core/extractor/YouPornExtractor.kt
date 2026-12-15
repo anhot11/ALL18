@@ -28,13 +28,13 @@ object YouPornExtractor : VideoExtractor {
 
     override suspend fun getFeed(page: Int, category: String): List<VideoItem> = withContext(Dispatchers.IO) {
         val url = when (category.lowercase()) {
-            "todos", "" -> if (page <= 1) "$BASE_URL/porntags/en-espanol/" else "$BASE_URL/porntags/en-espanol/?page=$page"
+            "todos", "" -> if (page <= 1) "$BASE_URL/category/hd/" else "$BASE_URL/category/hd/?page=$page"
             "populares", "popular", "best" -> if (page <= 1) "$BASE_URL/most_viewed/" else "$BASE_URL/most_viewed/?page=$page"
             "verificados", "verified" -> if (page <= 1) "$BASE_URL/top_rated/" else "$BASE_URL/top_rated/?page=$page"
             "amateur" -> if (page <= 1) "$BASE_URL/category/amateur/" else "$BASE_URL/category/amateur/?page=$page"
             "hd" -> if (page <= 1) "$BASE_URL/category/hd/" else "$BASE_URL/category/hd/?page=$page"
             "latinas" -> if (page <= 1) "$BASE_URL/porntags/latina/" else "$BASE_URL/porntags/latina/?page=$page"
-            "trending" -> if (page <= 1) "$BASE_URL/porntags/en-espanol/" else "$BASE_URL/porntags/en-espanol/?page=$page"
+            "trending" -> if (page <= 1) "$BASE_URL/category/hd/" else "$BASE_URL/category/hd/?page=$page"
             else -> "$BASE_URL/search/?query=$category&page=$page"
         }
 

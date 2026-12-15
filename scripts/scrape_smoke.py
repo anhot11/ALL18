@@ -18,27 +18,27 @@ OUT_DIR = os.path.join(ROOT, "artifacts")
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
 
 FEEDS = [
-    ("Pornhub", "https://www.pornhub.com/video?page=1", "https://www.pornhub.com", {}),
-    ("xHamster", "https://xhamster.com/newest", "https://xhamster.com", {}),
-    ("XVideos", "https://www.xvideos.com/", "https://www.xvideos.com", {}),
+    ("Pornhub", "https://www.pornhub.com/video?hd=1&page=1", "https://www.pornhub.com", {}),
+    ("xHamster", "https://xhamster.com/categories/hd", "https://xhamster.com", {}),
+    ("XVideos", "https://www.xvideos.com/?k=hd", "https://www.xvideos.com", {}),
     ("XNXX", "https://www.xnxx.com/best", "https://www.xnxx.com", {}),
-    ("YouPorn", "https://www.youporn.com/porntags/en-espanol/", "https://www.youporn.com",
+    ("YouPorn", "https://www.youporn.com/category/hd/", "https://www.youporn.com",
      {"Cookie": "age_verified=1; platform=mobile; hasVisited=1; hasAcceptedCookies=1; yp_cookie_accepted=1",
       "Referer": "https://www.youporn.com/"}),
     ("Porn300", "https://www.porn300.com/es/", "https://www.porn300.com",
      {"Referer": "https://www.porn300.com/es/"}),
-    ("PornTrex", "https://www.porntrex.com/latest-updates/", "https://www.porntrex.com",
+    ("PornTrex", "https://www.porntrex.com/top-rated/", "https://www.porntrex.com",
      {"Referer": "https://www.porntrex.com/"}),
-    ("JustPorn", "https://www.justporn.com/latest-updates/", "https://www.justporn.com",
+    ("JustPorn", "https://www.justporn.com/hd-videos/", "https://www.justporn.com",
      {"Referer": "https://www.justporn.com/"}),
-    ("Porn.com", "https://es.porn.com/search?q=all&pg=1", "https://es.porn.com",
+    ("Porn.com", "https://es.porn.com/4k-porn", "https://es.porn.com",
      {"Referer": "https://es.porn.com/"}),
     ("TNAFlix", "https://www.tnaflix.com/hd-videos", "https://www.tnaflix.com",
      {"Referer": "https://www.tnaflix.com/"}),
-    ("SunPorno", "https://www.sunporno.com/", "https://www.sunporno.com",
-     {"Referer": "https://www.sunporno.com/"}),
-    ("YouJizz", "https://www.youjizz.com/", "https://www.youjizz.com",
-     {"Referer": "https://www.youjizz.com/"}),
+    ("SunPorno", "https://www.sunporno.com/hd/", "https://www.sunporno.com",
+     {"Referer": "https://www.sunporno.com/hd/"}),
+    ("YouJizz", "https://www.youjizz.com/most-popular/1.html", "https://www.youjizz.com",
+     {"Referer": "https://www.youjizz.com/most-popular/1.html"}),
 ]
 
 PHOTOS = [
@@ -92,6 +92,7 @@ def main():
             html = fetch(url, headers)
             items = json.loads(run_bin("parse_html", [source, base], html))
             entry["items"] = len(items)
+            entry["hdItems"] = sum(1 for i in items if any(k in str(i.get("quality", "")).lower() for k in ["hd", "720", "1080", "4k", "2160"]))
             try:
                 bench = json.loads(run_bin("bench_parse", [source, base, "10"], html))
                 entry["parseAvgMs"] = bench.get("avgMs")
@@ -150,9 +151,9 @@ def main():
     with open(os.path.join(OUT_DIR, "scrape-report.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2, ensure_ascii=False)
 
-    lines = ["# All18 scrape smoke report", "", f"Generated: {report['generatedAt']}", "", "## Feeds", "", "| Source | Items | Stream | Parse ms | MB/s | Time | Error |", "|---|---:|---|---:|---:|---:|---|"]
+    lines = ["# All18 scrape smoke report", "", f"Generated: {report['generatedAt']}", "", "## Feeds", "", "| Source | Items | HD | Stream | Parse ms | MB/s | Time | Error |", "|---|---:|---:|---|---:|---:|---:|---|"]
     for e in report["feeds"]:
-        lines.append(f"| {e['source']} | {e['items']} | {'OK' if e['stream'] else 'FAIL'} | {e.get('parseAvgMs','-')} | {e.get('parseMbPerSec','-')} | {e['elapsedSec']}s | {e['error']} |")
+        lines.append(f"| {e['source']} | {e['items']} | {e.get('hdItems', 0)} | {'OK' if e['stream'] else 'FAIL'} | {e.get('parseAvgMs','-')} | {e.get('parseMbPerSec','-')} | {e['elapsedSec']}s | {e['error']} |")
     lines += ["", "## Photos", "", "| Source | Items | Time | Error |", "|---|---:|---:|---|"]
     for e in report["photos"]:
         lines.append(f"| {e['source']} | {e['items']} | {e['elapsedSec']}s | {e['error']} |")

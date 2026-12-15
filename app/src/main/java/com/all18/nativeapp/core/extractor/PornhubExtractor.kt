@@ -29,13 +29,13 @@ object PornhubExtractor : VideoExtractor {
 
     override suspend fun getFeed(page: Int, category: String): List<VideoItem> = withContext(Dispatchers.IO) {
         val path = when (category.lowercase()) {
-            "verificados", "verified" -> "/video?o=m&page=$page"
-            "populares", "popular", "best" -> "/video?o=mv&page=$page"
-            "amateur" -> "/video?c=3&page=$page"
+            "verificados", "verified" -> "/video?o=m&hd=1&page=$page"
+            "populares", "popular", "best" -> "/video?o=mv&hd=1&page=$page"
+            "amateur" -> "/video?c=3&hd=1&page=$page"
             "hd" -> "/video?hd=1&page=$page"
-            "trending" -> "/video?o=tr&page=$page"
-            "latinas" -> "/video/search?search=latinas&page=$page"
-            else -> "/video?page=$page"
+            "trending" -> "/video?o=tr&hd=1&page=$page"
+            "latinas" -> "/video/search?search=latinas&hd=1&page=$page"
+            else -> "/video?hd=1&page=$page"
         }
         val url = "$BASE_URL$path"
         Log.d(TAG, "Fetching feed from: $url (page $page, category $category)")

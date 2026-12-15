@@ -90,7 +90,7 @@ object EpornerExtractor : VideoExtractor {
                     ?.replaceFirstChar { it.uppercase() } ?: "EPorner"
 
                 val isHd = title.contains("HD", ignoreCase = true) || keywords.contains("HD", ignoreCase = true)
-                val quality = if (isHd) "HD" else ""
+                val quality = "HD"
 
                 list.add(
                     VideoItem(

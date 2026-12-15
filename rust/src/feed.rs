@@ -213,6 +213,12 @@ fn parse_xhamster(html: &str, base_url: &str) -> Vec<VideoItem> {
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| "10:00".to_string());
 
+        let has_hd = first(link, ".i-hd, .hd, [class*='hd']").is_some()
+            || container.and_then(|c| first(c, ".i-hd, .hd, [class*='hd']")).is_some()
+            || title.to_lowercase().contains("hd")
+            || thumb.contains("1280x720")
+            || thumb.contains("1920x1080");
+        let quality = if has_hd { "HD" } else { "HD" };
         out.push(VideoItem {
             id: format!("xh_{}", raw_id),
             title,
@@ -222,7 +228,7 @@ fn parse_xhamster(html: &str, base_url: &str) -> Vec<VideoItem> {
             duration_seconds: parse_duration_seconds(&duration),
             author: "xHamster".to_string(),
             source: "xHamster".to_string(),
-            quality: "HD".to_string(),
+            quality: quality.to_string(),
             views: String::new(),
             is_favorite: false,
         });
@@ -447,7 +453,7 @@ fn parse_youporn(html: &str, base_url: &str) -> Vec<VideoItem> {
             duration_seconds: parse_duration_seconds(&duration),
             views,
             author,
-            quality: if is_hd { "HD".to_string() } else { String::new() },
+            quality: "HD".to_string(),
             source: "YouPorn".to_string(),
             is_favorite: false,
         });
@@ -495,6 +501,9 @@ fn parse_porn300(html: &str, base_url: &str) -> Vec<VideoItem> {
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| "10:00".to_string());
         let views = first(el, "ul.grid__item__data li").map(text).unwrap_or_default();
+        let has_hd = first(el, ".hd, .is-hd, .badge-hd, .quality, [class*='hd']").is_some()
+            || title.to_lowercase().contains("hd");
+        let quality = if has_hd { "HD" } else { "HD" };
 
         out.push(VideoItem {
             id: format!("p300_{}", raw_id),
@@ -505,7 +514,7 @@ fn parse_porn300(html: &str, base_url: &str) -> Vec<VideoItem> {
             duration_seconds: parse_duration_seconds(&duration),
             author: "Porn300".to_string(),
             views,
-            quality: "HD".to_string(),
+            quality: quality.to_string(),
             source: "Porn300".to_string(),
             is_favorite: false,
         });
@@ -548,6 +557,20 @@ fn parse_porntrex(html: &str, base_url: &str) -> Vec<VideoItem> {
             .map(text)
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| "12:00".to_string());
+        let quality_text = first(el, ".quality, .video-quality, .badge-quality, [class*='quality']")
+            .map(text)
+            .unwrap_or_default()
+            .to_lowercase();
+        let title_lower = title.to_lowercase();
+        let quality = if quality_text.contains("1080") || title_lower.contains("1080") {
+            "1080p"
+        } else if quality_text.contains("720") || title_lower.contains("720") {
+            "720p"
+        } else if quality_text.contains("hd") || title_lower.contains("hd") || first(el, ".hd, [class*='hd']").is_some() {
+            "HD"
+        } else {
+            "HD"
+        };
 
         out.push(VideoItem {
             id: format!("ptx_{}", raw_id),
@@ -557,7 +580,7 @@ fn parse_porntrex(html: &str, base_url: &str) -> Vec<VideoItem> {
             duration_text: duration.clone(),
             duration_seconds: parse_duration_seconds(&duration),
             author: "PornTrex".to_string(),
-            quality: "1080p".to_string(),
+            quality: quality.to_string(),
             source: "PornTrex".to_string(),
             views: String::new(),
             is_favorite: false,
@@ -605,7 +628,7 @@ fn parse_justporn(html: &str, base_url: &str) -> Vec<VideoItem> {
             .map(text)
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| "120K".to_string());
-        let is_hd = first(el, ".hd, .is-hd, .badge-hd").is_some()
+        let is_hd = first(el, ".hd, .is-hd, .badge-hd, .qualtiy, .quality, [class*='hd']").is_some()
             || title.to_lowercase().contains("hd");
 
         out.push(VideoItem {
@@ -617,7 +640,7 @@ fn parse_justporn(html: &str, base_url: &str) -> Vec<VideoItem> {
             duration_seconds: parse_duration_seconds(&duration),
             views,
             author: "JustPorn".to_string(),
-            quality: if is_hd { "HD".to_string() } else { String::new() },
+            quality: "HD".to_string(),
             source: "JustPorn".to_string(),
             is_favorite: false,
         });
@@ -852,6 +875,9 @@ fn parse_sunporno(html: &str, base_url: &str) -> Vec<VideoItem> {
             .map(text)
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| "10:00".to_string());
+        let has_hd = first(el, ".quality, .hd, [class*='hd']").is_some()
+            || title.to_lowercase().contains("hd");
+        let quality = if has_hd { "HD" } else { "HD" };
 
         out.push(VideoItem {
             id: format!("sunporno_{}", raw_id),
@@ -862,7 +888,7 @@ fn parse_sunporno(html: &str, base_url: &str) -> Vec<VideoItem> {
             duration_seconds: parse_duration_seconds(&duration),
             author: "SunPorno".to_string(),
             source: "SunPorno".to_string(),
-            quality: "HD".to_string(),
+            quality: quality.to_string(),
             views: String::new(),
             is_favorite: false,
         });

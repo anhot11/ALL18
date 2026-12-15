@@ -34,7 +34,7 @@ object PornTrexExtractor : VideoExtractor {
             "asiático", "asiatico" -> if (page <= 1) "$BASE_URL/tags/asian/" else "$BASE_URL/tags/asian/?page=$page"
             "maduras" -> if (page <= 1) "$BASE_URL/tags/mature/" else "$BASE_URL/tags/mature/?page=$page"
             "pov" -> if (page <= 1) "$BASE_URL/tags/pov/" else "$BASE_URL/tags/pov/?page=$page"
-            else -> if (page <= 1) "$BASE_URL/latest-updates/" else "$BASE_URL/latest-updates/?page=$page"
+            else -> if (page <= 1) "$BASE_URL/top-rated/" else "$BASE_URL/top-rated/?page=$page"
         }
         Log.d(TAG, "Fetching feed from: $url (page $page, category $category)")
         fetchHtml(url)

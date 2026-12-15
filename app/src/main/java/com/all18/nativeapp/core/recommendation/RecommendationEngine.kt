@@ -1,6 +1,7 @@
 package com.all18.nativeapp.core.recommendation
 
 import com.all18.nativeapp.core.model.VideoItem
+import com.all18.nativeapp.core.util.QualityFilter
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -161,8 +162,13 @@ object RecommendationEngine {
         val tokenW = if (tokens.isEmpty()) 0.0 else {
             tokens.sumOf { profile.tokenWeights[it] ?: 0.0 } / sqrt(tokens.size.toDouble())
         }
-        val quality = video.quality
-        val qualityBonus = if (quality.contains("HD", true) || quality.contains("1080", true) || quality.contains("720", true)) 0.4 else 0.0
+        val qualityBonus = when (QualityFilter.qualityRank(video)) {
+            4 -> 1.8
+            3 -> 1.4
+            2 -> 0.9
+            1 -> 0.2
+            else -> 0.0
+        }
         val unseenBonus = if (seen.contains(video.id)) -2.5 else 1.0
         val durationBonus = if (profile.durationSamples >= 3 && video.durationSeconds > 0) {
             -(abs(video.durationSeconds - profile.durationPreference) / 1800.0).coerceAtMost(1.0)

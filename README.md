@@ -1,6 +1,6 @@
 # All18 Android App
 
-[![Download Android APK](https://img.shields.io/badge/Download-all18.apk%20(v1.6.0)-brightgreen?style=for-the-badge&logo=android)](https://github.com/anhot11/ALL18/releases/download/v1.6.0/all18.apk)
+[![Download Android APK](https://img.shields.io/badge/Download-all18.apk%20(v1.7.0)-brightgreen?style=for-the-badge&logo=android)](https://github.com/anhot11/ALL18/releases/download/v1.7.0/all18.apk)
 [![Latest Release](https://img.shields.io/github/v/release/anhot11/ALL18?style=for-the-badge)](https://github.com/anhot11/ALL18/releases/latest)
 [![Build Status](https://img.shields.io/badge/Build-GitHub%20Actions-blue?style=for-the-badge&logo=githubactions)](.github/workflows/build-apk.yml)
 [![Kotlin](https://img.shields.io/badge/Kotlin-1.9.24-purple?style=for-the-badge&logo=kotlin)](https://kotlinlang.org/)
@@ -9,7 +9,7 @@
 Aplicación nativa de agregación multimedia para Android de alto rendimiento desarrollada en Kotlin con Jetpack Compose y reproducción silenciosa garantizada (0 dB).
 
 ### 📥 Descarga Directa
-👉 **[Descargar all18.apk (v1.6.0)](https://github.com/anhot11/ALL18/releases/download/v1.6.0/all18.apk)**
+👉 **[Descargar all18.apk (v1.7.0)](https://github.com/anhot11/ALL18/releases/download/v1.7.0/all18.apk)**
 
 ---
 

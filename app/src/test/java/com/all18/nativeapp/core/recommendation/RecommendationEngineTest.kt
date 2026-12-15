@@ -141,4 +141,19 @@ class RecommendationEngineTest {
         assertFalse(tokens.contains("pornhub"))
         assertFalse(tokens.contains("1080p"))
     }
+
+    @Test
+    fun higherQualityRanksAboveLowerQuality() {
+        val uhd = video("uhd", "Pornhub", "alpha unique clip one", quality = "4K")
+        val fhd = video("fhd", "Pornhub", "beta unique clip two", quality = "1080p")
+        val hd = video("hd", "Pornhub", "gamma unique clip three", quality = "720p")
+        val sd = video("sd", "Pornhub", "delta unique clip four", quality = "")
+        val ranked = RecommendationEngine.rank(
+            listOf(sd, hd, fhd, uhd),
+            UserProfile(userId = "quality-user"),
+            cycleSeed = 9
+        )
+        assertEquals("uhd", ranked.first().id)
+        assertTrue(ranked.indexOfFirst { it.id == "fhd" } < ranked.indexOfFirst { it.id == "sd" })
+    }
 }

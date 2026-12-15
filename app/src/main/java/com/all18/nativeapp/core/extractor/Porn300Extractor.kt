@@ -27,7 +27,7 @@ object Porn300Extractor : VideoExtractor {
     override suspend fun getFeed(page: Int, category: String): List<VideoItem> = withContext(Dispatchers.IO) {
         val url = when (category.lowercase()) {
             "populares", "popular", "best" -> if (page <= 1) "$BASE_URL/es/mejores-videos/" else "$BASE_URL/es/mejores-videos/?page=$page"
-            "hd" -> if (page <= 1) "$BASE_URL/es/hd/" else "$BASE_URL/es/hd/?page=$page"
+            "hd" -> if (page <= 1) "$BASE_URL/es/" else "$BASE_URL/es/?page=$page"
             "amateur" -> if (page <= 1) "$BASE_URL/es/buscar/amateur/" else "$BASE_URL/es/buscar/amateur/?page=$page"
             "latinas" -> if (page <= 1) "$BASE_URL/es/buscar/latinas/" else "$BASE_URL/es/buscar/latinas/?page=$page"
             "hentai" -> if (page <= 1) "$BASE_URL/es/buscar/hentai/" else "$BASE_URL/es/buscar/hentai/?page=$page"

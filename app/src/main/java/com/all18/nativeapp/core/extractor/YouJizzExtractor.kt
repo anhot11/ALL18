@@ -28,8 +28,8 @@ object YouJizzExtractor : VideoExtractor {
 
     override suspend fun getFeed(page: Int, category: String): List<VideoItem> = withContext(Dispatchers.IO) {
         val url = when (category.lowercase()) {
-            "populares", "popular", "best" -> if (page <= 1) "$BASE_URL/most-popular/" else "$BASE_URL/most-popular/$page.html"
-            else -> if (page <= 1) "$BASE_URL/" else "$BASE_URL/most-popular/$page.html"
+            "populares", "popular", "best" -> if (page <= 1) "$BASE_URL/most-popular/1.html" else "$BASE_URL/most-popular/$page.html"
+            else -> if (page <= 1) "$BASE_URL/most-popular/1.html" else "$BASE_URL/most-popular/$page.html"
         }
         Log.d(TAG, "Fetching YouJizz feed: $url")
         fetchAndParse(url)

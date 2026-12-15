@@ -88,10 +88,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
         with:
-          tag_name: v1.6.0
-          name: 'All18 APK v1.6.0 (Native Android Official)'
+          tag_name: v1.7.0
+          name: 'All18 APK v1.7.0 (Native Android Official)'
           body: |
-            ### 🚀 All18 Android APK v1.6.0 (Official Native Build)
+            ### 🚀 All18 Android APK v1.7.0 (Official Native Build)
             Compilado automáticamente mediante GitHub Actions con la arquitectura nativa en Kotlin + Rust (`com.all18.nativeapp`).
 
             #### 🌟 Características
@@ -105,6 +105,7 @@ jobs:
             - **Vault**: descarga videos (MP4/HLS) y fotos para verlos offline.
             - **Disfraz**: cambia el icono a Calculadora o Nota; entra a All18 pulsando 0 o +.
             - **Recomendación personalizada**: cada usuario recibe un feed distinto que aprende de vistas, likes, guardados y búsquedas.
+            - **Contenido HD**: feeds por defecto en HD/1080p/4K, filtro de calidad y prioridad a mayor resolución.
             - **Sin navegador**: interfaz enfocada en AllTube, TikTok, 𝕏, Vault y Perfil.
           files: release_builds/all18.apk
         env:

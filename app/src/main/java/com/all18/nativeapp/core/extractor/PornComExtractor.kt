@@ -32,7 +32,7 @@ object PornComExtractor : VideoExtractor {
             "hd" -> if (page <= 1) "$BASE_URL/4k-porn" else "$BASE_URL/4k-porn?pg=$page"
             "latinas" -> if (page <= 1) "$BASE_URL/latina" else "$BASE_URL/latina?pg=$page"
             "trending" -> "$BASE_URL/search?q=trending&pg=$page"
-            else -> "$BASE_URL/search?q=all&pg=$page"
+            else -> if (page <= 1) "$BASE_URL/4k-porn" else "$BASE_URL/4k-porn?pg=$page"
         }
 
         Log.d(TAG, "Fetching feed from: $url (page $page, category $category)")

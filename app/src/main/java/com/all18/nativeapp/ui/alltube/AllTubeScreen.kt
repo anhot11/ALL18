@@ -146,6 +146,7 @@ fun AllTubeScreen(
     val state by viewModel.uiState.collectAsState()
     val selectedSource by viewModel.selectedSource.collectAsState()
     val selectedCategory by viewModel.selectedCategory.collectAsState()
+    val selectedQuality by viewModel.selectedQuality.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
 
     val context = LocalContext.current
@@ -622,6 +623,54 @@ fun AllTubeScreen(
                     }
                 }
 
+                // Filtro de Calidad (HD / 1080p / 4K)
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    items(viewModel.qualities) { q ->
+                        val isSelected = selectedQuality == q
+                        val qBg by animateColorAsState(
+                            targetValue = if (isSelected) Color(0x33FF9000) else Color(0xFF141414),
+                            animationSpec = tween(180),
+                            label = "qBg_$q"
+                        )
+                        val qBorder by animateColorAsState(
+                            targetValue = if (isSelected) PornhubOrangeOfficial else Color(0xFF242424),
+                            animationSpec = tween(180),
+                            label = "qBorder_$q"
+                        )
+                        val qText by animateColorAsState(
+                            targetValue = if (isSelected) PornhubOrangeOfficial else Color(0xFF888888),
+                            animationSpec = tween(180),
+                            label = "qText_$q"
+                        )
+                        Box(
+                            modifier = Modifier
+                                .height(27.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(qBg)
+                                .border(
+                                    width = 0.8.dp,
+                                    color = qBorder,
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                                .clickable { viewModel.selectQuality(q) }
+                                .padding(horizontal = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (q == "Todos") "Calidad: Todos" else q,
+                                color = qText,
+                                fontSize = 11.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                            )
+                        }
+                    }
+                }
+
                 HorizontalDivider(color = Color(0xFF1A1A1A), thickness = 0.5.dp)
             }
         }
@@ -878,6 +927,33 @@ fun AuthenticPornhubCard(
                             letterSpacing = 0.5.sp
                         )
                     }
+                }
+            }
+
+            // Insignia de calidad (4K / 1080p / HD)
+            if (video.quality.isNotBlank()) {
+                val qLabel = video.quality.uppercase()
+                val qColor = when {
+                    qLabel.contains("4K") || qLabel.contains("2160") -> Color(0xFFFFD600)
+                    qLabel.contains("1080") -> Color(0xFF00E5FF)
+                    else -> Color(0xFF00E676)
+                }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color(0xEE000000))
+                        .border(0.8.dp, qColor.copy(alpha = 0.9f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 7.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = qLabel,
+                        color = qColor,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.5.sp
+                    )
                 }
             }
 

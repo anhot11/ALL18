@@ -33,7 +33,7 @@ object XVideosExtractor : VideoExtractor {
             "verificados", "verified" -> "/?k=verified&p=$page"
             "populares", "best" -> if (page <= 1) "/best" else "/best/$page"
             "amateur" -> "/?k=amateur&p=$page"
-            else -> if (page <= 1) "/" else "/new/$page"
+            else -> "/?k=hd&p=$page"
         }
         val url = "$BASE_URL$path"
         Log.d(TAG, "Fetching feed from: $url (page $page, category $category)")
