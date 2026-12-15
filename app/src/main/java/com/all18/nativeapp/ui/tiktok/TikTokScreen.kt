@@ -62,7 +62,6 @@ import com.all18.nativeapp.core.vault.VaultRepository
 import com.all18.nativeapp.core.player.SilentPlayerManager
 import com.all18.nativeapp.ui.theme.*
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -87,7 +86,6 @@ fun TikTokScreen(
     viewModel: TikTokViewModel
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         TikTokUiPreferences.load(context)
     }
@@ -167,19 +165,16 @@ fun TikTokScreen(
                         onDownload = {
                             val url = streamUrl ?: ""
                             if (url.isNotEmpty()) {
-                                scope.launch {
-                                    val video = VideoItem(
-                                        id = item.id,
-                                        title = item.title,
-                                        thumbUrl = item.thumbUrl,
-                                        pageUrl = item.pageUrl,
-                                        source = item.source.ifEmpty { "TikTok" },
-                                        author = item.authorName
-                                    )
-                                    val result = VaultRepository.downloadVideo(context, video, url)
-                                    val msg = if (result.isSuccess) "Video guardado en Vault" else "Error al descargar"
-                                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                                }
+                                val video = VideoItem(
+                                    id = item.id,
+                                    title = item.title,
+                                    thumbUrl = item.thumbUrl,
+                                    pageUrl = item.pageUrl,
+                                    source = item.source.ifEmpty { "TikTok" },
+                                    author = item.authorName
+                                )
+                                VaultRepository.enqueueVideoDownload(context, video, url)
+                                Toast.makeText(context, "Descargando a Vault...", Toast.LENGTH_SHORT).show()
                             } else {
                                 viewModel.resolveStream(item)
                                 Toast.makeText(context, "Cargando stream...", Toast.LENGTH_SHORT).show()

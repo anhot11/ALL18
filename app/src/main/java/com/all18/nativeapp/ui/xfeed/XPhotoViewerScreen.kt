@@ -36,7 +36,6 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.all18.nativeapp.core.model.XPostItem
 import com.all18.nativeapp.core.vault.VaultRepository
-import kotlinx.coroutines.launch
 import java.util.Locale
 
 private val XBlue = Color(0xFF1D9BF0)
@@ -55,7 +54,6 @@ fun XPhotoViewerScreen(
     onToggleBookmark: () -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var isUiVisible by remember { mutableStateOf(true) }
     var isFollowing by remember { mutableStateOf(true) }
 
@@ -331,17 +329,14 @@ fun XPhotoViewerScreen(
                             val imageUrl = images[pagerState.currentPage]
                             val postUrl = post.videoItem?.pageUrl?.takeIf { it.isNotBlank() }
                                 ?: "https://x.com/${post.authorHandle.removePrefix("@")}/status/${post.id}"
-                            scope.launch {
-                                val result = VaultRepository.downloadPhoto(
-                                    context = context,
-                                    url = imageUrl,
-                                    title = post.content.take(60).ifBlank { "Foto de ${post.authorName}" },
-                                    source = "𝕏",
-                                    pageUrl = postUrl
-                                )
-                                val msg = if (result.isSuccess) "Foto guardada en Vault" else "Error al descargar la foto"
-                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                            }
+                            VaultRepository.enqueuePhotoDownload(
+                                context = context,
+                                url = imageUrl,
+                                title = post.content.take(60).ifBlank { "Foto de ${post.authorName}" },
+                                source = "𝕏",
+                                pageUrl = postUrl
+                            )
+                            Toast.makeText(context, "Descargando foto a Vault...", Toast.LENGTH_SHORT).show()
                         },
                         modifier = Modifier.size(36.dp)
                     ) {

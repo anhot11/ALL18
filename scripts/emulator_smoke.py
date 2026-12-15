@@ -162,22 +162,25 @@ def main():
         if dl is not None:
             tap_node(dl)
             print("[vault] download tapped")
-            for _ in range(24):
-                time.sleep(5)
-                xml = dump_ui(out_dir, "06-vault-progress")
-                nodes = parse_nodes(xml)
-                if find_node(nodes, text="En Vault") is not None:
-                    vault_downloaded = True
-                    break
         else:
             print("[vault] download button not found")
-        shell("input", "keyevent", "4")  # back to AllTube
+        time.sleep(3)
+        shell("input", "keyevent", "4")  # back to AllTube (download continues in background)
         time.sleep(3)
         xml = dump_ui(out_dir, "06-vault-before")
         nodes = parse_nodes(xml)
         vault_tab = find_node(nodes, desc="Vault")
         if vault_tab is not None:
             tap_node(vault_tab)
+            time.sleep(5)
+        # Wait for the background download to appear in the Vault list.
+        for _ in range(36):
+            xml = dump_ui(out_dir, "06-vault-progress")
+            nodes = parse_nodes(xml)
+            texts_now = [n["text"] for n in nodes if n["text"]]
+            if any("Videos (1)" in t or "Videos (2)" in t for t in texts_now):
+                vault_downloaded = True
+                break
             time.sleep(5)
         ok = screenshot(os.path.join(out_dir, "06-vault.png"))
         xml = dump_ui(out_dir, "06-vault")

@@ -865,8 +865,10 @@ fun WatchScreen(
                     val isSaved = UserLibraryRepository.isVideoSaved(video.id)
                     var likedState by remember { mutableStateOf(isLiked) }
                     var savedState by remember { mutableStateOf(isSaved) }
-                    var downloadedState by remember { mutableStateOf(VaultRepository.isVideoDownloaded(video.id)) }
-                    var downloadProgress by remember { mutableStateOf<Float?>(null) }
+                    val vaultVideos by VaultRepository.videos.collectAsState()
+                    val vaultProgress by VaultRepository.progress.collectAsState()
+                    val downloadedState = vaultVideos.any { it.id == video.id }
+                    val downloadProgress = vaultProgress[video.id]
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -917,23 +919,8 @@ fun WatchScreen(
                         Button(
                             onClick = {
                                 if (!downloadedState && streamUrl.isNotEmpty()) {
-                                    scope.launch {
-                                        downloadProgress = 0f
-                                        val result = VaultRepository.downloadVideo(context, video, streamUrl) { p ->
-                                            downloadProgress = p
-                                        }
-                                        downloadProgress = null
-                                        if (result.isSuccess) {
-                                            downloadedState = true
-                                            Toast.makeText(context, "Video guardado en Vault", Toast.LENGTH_SHORT).show()
-                                        } else {
-                                            Toast.makeText(
-                                                context,
-                                                "Error al descargar: ${result.exceptionOrNull()?.message ?: "desconocido"}",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                    }
+                                    VaultRepository.enqueueVideoDownload(context, video, streamUrl)
+                                    Toast.makeText(context, "Descargando a Vault...", Toast.LENGTH_SHORT).show()
                                 }
                             },
                             enabled = !downloadedState && streamUrl.isNotEmpty() && downloadProgress == null,

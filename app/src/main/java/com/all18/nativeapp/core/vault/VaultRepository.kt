@@ -5,10 +5,13 @@ import android.content.SharedPreferences
 import android.util.Log
 import com.all18.nativeapp.core.model.VideoItem
 import com.all18.nativeapp.core.network.AppNetworkClient
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,6 +49,7 @@ object VaultRepository {
     private const val KEY_PHOTOS = "vault_photos"
 
     private var prefs: SharedPreferences? = null
+    private val downloadScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _videos = MutableStateFlow<List<VaultItem>>(emptyList())
     val videos: StateFlow<List<VaultItem>> = _videos.asStateFlow()
@@ -143,6 +147,30 @@ object VaultRepository {
     private fun photoId(url: String): String = "photo_${url.hashCode()}"
 
     fun totalSizeBytes(): Long = _videos.value.sumOf { it.sizeBytes } + _photos.value.sumOf { it.sizeBytes }
+
+    /** Fire-and-forget download that survives screen navigation. */
+    fun enqueueVideoDownload(context: Context, video: VideoItem, streamUrl: String) {
+        if (isVideoDownloaded(video.id) || _progress.value.containsKey(video.id)) return
+        val appContext = context.applicationContext
+        downloadScope.launch {
+            downloadVideo(appContext, video, streamUrl)
+        }
+    }
+
+    /** Fire-and-forget photo download that survives screen navigation. */
+    fun enqueuePhotoDownload(
+        context: Context,
+        url: String,
+        title: String,
+        source: String = "",
+        pageUrl: String = ""
+    ) {
+        if (isPhotoDownloaded(url) || _progress.value.containsKey(photoId(url))) return
+        val appContext = context.applicationContext
+        downloadScope.launch {
+            downloadPhoto(appContext, url, title, source, pageUrl)
+        }
+    }
 
     suspend fun downloadVideo(
         context: Context,
