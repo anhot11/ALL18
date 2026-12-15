@@ -57,9 +57,12 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import coil.size.Size
 import com.all18.nativeapp.core.model.TikTokItem
+import com.all18.nativeapp.core.model.VideoItem
+import com.all18.nativeapp.core.vault.VaultRepository
 import com.all18.nativeapp.core.player.SilentPlayerManager
 import com.all18.nativeapp.ui.theme.*
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -84,6 +87,7 @@ fun TikTokScreen(
     viewModel: TikTokViewModel
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         TikTokUiPreferences.load(context)
     }
@@ -159,7 +163,28 @@ fun TikTokScreen(
                         onToggleFollow = { viewModel.toggleFollow(item.id) },
                         onToggleBookmark = { viewModel.toggleBookmark(item.id) },
                         onShare = { viewModel.incrementShare(item.id) },
-                        onRetry = { viewModel.retryStream(item) }
+                        onRetry = { viewModel.retryStream(item) },
+                        onDownload = {
+                            val url = streamUrl ?: ""
+                            if (url.isNotEmpty()) {
+                                scope.launch {
+                                    val video = VideoItem(
+                                        id = item.id,
+                                        title = item.title,
+                                        thumbUrl = item.thumbUrl,
+                                        pageUrl = item.pageUrl,
+                                        source = item.source.ifEmpty { "TikTok" },
+                                        author = item.authorName
+                                    )
+                                    val result = VaultRepository.downloadVideo(context, video, url)
+                                    val msg = if (result.isSuccess) "Video guardado en Vault" else "Error al descargar"
+                                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                }
+                            } else {
+                                viewModel.resolveStream(item)
+                                Toast.makeText(context, "Cargando stream...", Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     )
                 }
 
@@ -296,7 +321,8 @@ fun TikTokPageItem(
     onToggleFollow: () -> Unit,
     onToggleBookmark: () -> Unit,
     onShare: () -> Unit = {},
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
+    onDownload: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var isPlaying by remember { mutableStateOf(false) }
@@ -907,6 +933,30 @@ fun TikTokPageItem(
                 }
                 Text(
                     text = formatCount(item.bookmarksCount),
+                    color = Color.White,
+                    fontSize = if (isDefaultClean) 11.sp else 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            // D2. Descargar al Vault
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.alpha(rightRailAlpha)
+            ) {
+                IconButton(
+                    onClick = onDownload,
+                    modifier = Modifier.size(actionButtonSize)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Download,
+                        contentDescription = "Descargar",
+                        tint = TikTokIconWhite,
+                        modifier = Modifier.size(if (isDefaultClean) 24.dp else 30.dp)
+                    )
+                }
+                Text(
+                    text = "Vault",
                     color = Color.White,
                     fontSize = if (isDefaultClean) 11.sp else 12.sp,
                     fontWeight = FontWeight.Bold

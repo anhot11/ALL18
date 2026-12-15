@@ -69,6 +69,7 @@ pub fn parse_feed(source: &str, html: &str, base_url: &str) -> Vec<VideoItem> {
         "porn.com" | "porncom" => parse_porncom(html, base_url),
         "tnaflix" => parse_tnaflix(html, base_url),
         "sunporno" => parse_sunporno(html, base_url),
+        "youjizz" => parse_youjizz(html, base_url),
         _ => Vec::new(),
     }
 }
@@ -862,6 +863,65 @@ fn parse_sunporno(html: &str, base_url: &str) -> Vec<VideoItem> {
             author: "SunPorno".to_string(),
             source: "SunPorno".to_string(),
             quality: "HD".to_string(),
+            views: String::new(),
+            is_favorite: false,
+        });
+    }
+    out
+}
+
+fn parse_youjizz(html: &str, base_url: &str) -> Vec<VideoItem> {
+    let doc = Html::parse_document(html);
+    let mut out = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for el in doc.select(&sel("div.video-thumb[data-videoId]")) {
+        let Some(link) = first(el, "a.frame.video, a[href*='/videos/']") else { continue };
+        let href = attr(link, "href");
+        if href.is_empty() {
+            continue;
+        }
+        let page_url = resolve_url(base_url, &href);
+        let mut raw_id = attr(el, "data-videoId");
+        if raw_id.is_empty() {
+            if let Some(c) = regex(r"-(\d+)\.html").captures(&page_url) {
+                raw_id = c[1].to_string();
+            }
+        }
+        if raw_id.is_empty() || !seen.insert(raw_id.clone()) {
+            continue;
+        }
+        let img = first(el, "img");
+        let mut title = first(el, ".video-title a").map(text).unwrap_or_default();
+        if title.is_empty() {
+            title = attr(link, "title");
+        }
+        if title.is_empty() {
+            title = img.map(|i| attr(i, "alt")).unwrap_or_default();
+        }
+        if title.is_empty() {
+            title = "Video YouJizz".to_string();
+        }
+        let mut thumb = img.map(|i| attr(i, "data-original")).unwrap_or_default();
+        if thumb.is_empty() {
+            thumb = img.map(|i| attr(i, "src")).unwrap_or_default();
+        }
+        let thumb = normalize_thumb(&thumb);
+        let duration = first(el, ".time")
+            .map(text)
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "10:00".to_string());
+        let quality = if first(el, ".i-hd").is_some() { "HD" } else { "" };
+
+        out.push(VideoItem {
+            id: format!("youjizz_{}", raw_id),
+            title,
+            thumb_url: thumb,
+            page_url,
+            duration_text: duration.clone(),
+            duration_seconds: parse_duration_seconds(&duration),
+            author: "YouJizz".to_string(),
+            source: "YouJizz".to_string(),
+            quality: quality.to_string(),
             views: String::new(),
             is_favorite: false,
         });

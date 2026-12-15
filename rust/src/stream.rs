@@ -13,6 +13,7 @@ pub fn extract_stream(source: &str, html: &str) -> String {
         "porn.com" | "porncom" => extract_porncom(html),
         "tnaflix" => extract_tnaflix(html),
         "sunporno" => extract_sunporno(html),
+        "youjizz" => extract_youjizz(html),
         _ => String::new(),
     }
 }
@@ -136,10 +137,19 @@ fn extract_porn300(html: &str) -> String {
 }
 
 fn extract_porntrex(html: &str) -> String {
-    if let Some(c) = regex(r#"(https?://www\.porntrex\.com/get_file/[^"]+\.mp4/?)"#).captures(html) {
-        return c[1].to_string();
+    for pattern in [
+        r#"video_alt_url2\s*:\s*['"]([^'"]+)['"]"#,
+        r#"video_alt_url\s*:\s*['"]([^'"]+)['"]"#,
+        r#"video_url\s*:\s*['"]([^'"]+)['"]"#,
+    ] {
+        if let Some(c) = regex(pattern).captures(html) {
+            let url = c[1].to_string();
+            if !url.is_empty() {
+                return url;
+            }
+        }
     }
-    if let Some(c) = regex(r#"video_url\s*:\s*['"]([^'"]+)['"]"#).captures(html) {
+    if let Some(c) = regex(r#"(https?://www\.porntrex\.com/get_file/[^"'\s]+\.mp4/?)"#).captures(html) {
         return c[1].to_string();
     }
     String::new()
@@ -216,6 +226,32 @@ fn extract_sunporno(html: &str) -> String {
         let url = c[1].to_string();
         if !url.contains("preview") && !url.contains("_t.") {
             return url;
+        }
+    }
+    String::new()
+}
+
+fn extract_youjizz(html: &str) -> String {
+    let re = regex(r#""quality"\s*:\s*"(\d+)"\s*,\s*"filename"\s*:\s*"([^"]+)""#);
+    let mut best_quality = -1i32;
+    let mut best_url = String::new();
+    for c in re.captures_iter(html) {
+        let quality = c[1].parse::<i32>().unwrap_or(0);
+        let url = c[2].replace("\\/", "/");
+        if quality > best_quality && !url.is_empty() {
+            best_quality = quality;
+            best_url = if url.starts_with("//") { format!("https:{}", url) } else { url };
+        }
+    }
+    if !best_url.is_empty() {
+        return best_url;
+    }
+    // Fallback: highest quality direct mp4 entry.
+    let re2 = regex(r#""quality"\s*:\s*"(\d+)"\s*,\s*"filename"\s*:\s*"([^"]+\.mp4[^"]*)""#);
+    for c in re2.captures_iter(html) {
+        let url = c[2].replace("\\/", "/");
+        if !url.is_empty() {
+            return if url.starts_with("//") { format!("https:{}", url) } else { url };
         }
     }
     String::new()

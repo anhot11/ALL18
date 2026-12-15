@@ -137,7 +137,7 @@ object PornTrexExtractor : VideoExtractor {
             }
 
             // 1. Check for 1080p / 720p mp4 stream
-            val mp4Matcher = Pattern.compile("(https?://www\\.porntrex\\.com/get_file/[^\"]+\\.mp4/?)").matcher(html)
+            val mp4Matcher = Pattern.compile("(https?://www\\.porntrex\\.com/get_file/[^\"'\\s]+\\.mp4/?)").matcher(html)
             var chosenStream = ""
             while (mp4Matcher.find()) {
                 val candidate = mp4Matcher.group(1) ?: continue
@@ -184,7 +184,7 @@ object PornTrexExtractor : VideoExtractor {
             val html = resp.body?.string() ?: return@withContext emptyList()
 
             val list = mutableListOf<StreamQuality>()
-            val mp4Matcher = Pattern.compile("(https?://www\\.porntrex\\.com/get_file/[^\"]+\\.mp4/?)").matcher(html)
+            val mp4Matcher = Pattern.compile("(https?://www\\.porntrex\\.com/get_file/[^\"'\\s]+\\.mp4/?)").matcher(html)
             while (mp4Matcher.find()) {
                 val url = mp4Matcher.group(1) ?: continue
                 val label = when {

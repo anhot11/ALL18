@@ -6,6 +6,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
+import android.net.Uri
+import android.widget.Toast
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.animation.*
@@ -54,6 +56,8 @@ import com.all18.nativeapp.core.model.StreamQuality
 import com.all18.nativeapp.core.model.VideoItem
 import com.all18.nativeapp.core.repository.MultiSourceRepository
 import com.all18.nativeapp.core.repository.UserLibraryRepository
+import com.all18.nativeapp.core.vault.VaultRepository
+import java.io.File
 import com.all18.nativeapp.ui.theme.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -62,6 +66,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun WatchScreen(
     video: VideoItem,
+    localPath: String = "",
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -257,20 +262,26 @@ fun WatchScreen(
         UserLibraryRepository.addToHistory(video)
         scope.launch {
             isLoading = true
-            val url = MultiSourceRepository.extractStreamUrl(video)
+            val url = if (localPath.isNotEmpty()) {
+                Uri.fromFile(File(localPath)).toString()
+            } else {
+                MultiSourceRepository.extractStreamUrl(video)
+            }
             streamUrl = url
             if (url.isNotEmpty()) {
                 exoPlayer.setMediaItem(MediaItem.fromUri(url))
                 exoPlayer.prepare()
             }
 
-            // Extract qualities list if available
-            val discreteQualities = MultiSourceRepository.extractStreamQualities(video)
-            if (discreteQualities.isNotEmpty()) {
-                val list = mutableListOf<StreamQuality>()
-                list.add(StreamQuality(label = "Auto", url = url))
-                list.addAll(discreteQualities)
-                availableQualities = list
+            // Extract qualities list if available (not needed for local Vault files)
+            if (localPath.isEmpty()) {
+                val discreteQualities = MultiSourceRepository.extractStreamQualities(video)
+                if (discreteQualities.isNotEmpty()) {
+                    val list = mutableListOf<StreamQuality>()
+                    list.add(StreamQuality(label = "Auto", url = url))
+                    list.addAll(discreteQualities)
+                    availableQualities = list
+                }
             }
             isLoading = false
         }
@@ -852,6 +863,8 @@ fun WatchScreen(
                     val isSaved = UserLibraryRepository.isVideoSaved(video.id)
                     var likedState by remember { mutableStateOf(isLiked) }
                     var savedState by remember { mutableStateOf(isSaved) }
+                    var downloadedState by remember { mutableStateOf(VaultRepository.isVideoDownloaded(video.id)) }
+                    var downloadProgress by remember { mutableStateOf<Float?>(null) }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -897,6 +910,53 @@ fun WatchScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(if (savedState) "Guardado" else "Guardar", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+
+                        Button(
+                            onClick = {
+                                if (!downloadedState && streamUrl.isNotEmpty()) {
+                                    scope.launch {
+                                        downloadProgress = 0f
+                                        val result = VaultRepository.downloadVideo(context, video, streamUrl) { p ->
+                                            downloadProgress = p
+                                        }
+                                        downloadProgress = null
+                                        if (result.isSuccess) {
+                                            downloadedState = true
+                                            Toast.makeText(context, "Video guardado en Vault", Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            Toast.makeText(
+                                                context,
+                                                "Error al descargar: ${result.exceptionOrNull()?.message ?: "desconocido"}",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    }
+                                }
+                            },
+                            enabled = !downloadedState && streamUrl.isNotEmpty() && downloadProgress == null,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (downloadedState) Color(0xFF1B5E20) else Color(0xFF1E1E1E),
+                                contentColor = Color.White
+                            ),
+                            shape = RoundedCornerShape(20.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = if (downloadedState) Icons.Default.DownloadDone else Icons.Default.Download,
+                                contentDescription = "Descargar",
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = when {
+                                    downloadedState -> "En Vault"
+                                    downloadProgress != null -> "${((downloadProgress ?: 0f) * 100).toInt()}%"
+                                    else -> "Descargar"
+                                },
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
 

@@ -37,6 +37,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.lifecycleScope
 import com.all18.nativeapp.core.repository.PhotoRepository
+import com.all18.nativeapp.core.vault.VaultItem
+import com.all18.nativeapp.core.vault.VaultRepository
+import com.all18.nativeapp.ui.vault.VaultScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -44,6 +47,7 @@ enum class MainTab(val title: String) {
     AllTube("AllTube"),
     TikTok("TikTok"),
     X("𝕏"),
+    Vault("Vault"),
     Profile("Perfil")
 }
 
@@ -58,6 +62,7 @@ class MainActivity : ComponentActivity() {
 
         com.all18.nativeapp.core.repository.UserLibraryRepository.init(this)
         com.all18.nativeapp.core.network.AppNetworkClient.init(this)
+        VaultRepository.init(this)
 
         // Initialize Coil ImageLoader with AppNetworkClient (DoH / ISP bypass for all thumbnails)
         val imageLoader = coil.ImageLoader.Builder(this)
@@ -76,9 +81,24 @@ class MainActivity : ComponentActivity() {
             All18NativeTheme {
                 var selectedTab by remember { mutableStateOf(MainTab.AllTube) }
                 var activeWatchingVideo by remember { mutableStateOf<VideoItem?>(null) }
+                var activeVaultVideo by remember { mutableStateOf<VaultItem?>(null) }
                 var isFullscreenMediaActive by remember { mutableStateOf(false) }
 
-                if (activeWatchingVideo != null) {
+                if (activeVaultVideo != null) {
+                    val item = activeVaultVideo!!
+                    WatchScreen(
+                        video = VideoItem(
+                            id = item.id,
+                            title = item.title,
+                            thumbUrl = item.thumbUrl,
+                            pageUrl = item.pageUrl,
+                            source = "Vault",
+                            author = "Vault"
+                        ),
+                        localPath = item.path,
+                        onBack = { activeVaultVideo = null }
+                    )
+                } else if (activeWatchingVideo != null) {
                     WatchScreen(
                         video = activeWatchingVideo!!,
                         onBack = { activeWatchingVideo = null }
@@ -179,6 +199,14 @@ class MainActivity : ComponentActivity() {
                                                                 tint = if (isSelected) Color.White else Color(0xFF777777)
                                                             )
                                                         }
+                                                        MainTab.Vault -> {
+                                                            Icon(
+                                                                imageVector = Icons.Default.Download,
+                                                                contentDescription = "Vault",
+                                                                modifier = Modifier.size(24.dp),
+                                                                tint = if (isSelected) PornhubOrange else Color(0xFF777777)
+                                                            )
+                                                        }
                                                         MainTab.Profile -> {
                                                             Icon(
                                                                 imageVector = Icons.Default.Person,
@@ -225,6 +253,11 @@ class MainActivity : ComponentActivity() {
                                                 isFullscreenMediaActive = isFullscreen
                                             },
                                             onVideoClick = { video -> activeWatchingVideo = video }
+                                        )
+                                    }
+                                    MainTab.Vault -> {
+                                        VaultScreen(
+                                            onPlayVideo = { activeVaultVideo = it }
                                         )
                                     }
                                     MainTab.Profile -> {

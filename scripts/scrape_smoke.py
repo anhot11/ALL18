@@ -37,6 +37,8 @@ FEEDS = [
      {"Referer": "https://www.tnaflix.com/"}),
     ("SunPorno", "https://www.sunporno.com/", "https://www.sunporno.com",
      {"Referer": "https://www.sunporno.com/"}),
+    ("YouJizz", "https://www.youjizz.com/", "https://www.youjizz.com",
+     {"Referer": "https://www.youjizz.com/"}),
 ]
 
 PHOTOS = [

@@ -88,10 +88,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
         with:
-          tag_name: v1.3.0
-          name: 'All18 APK v1.3.0 (Native Android Official)'
+          tag_name: v1.4.0
+          name: 'All18 APK v1.4.0 (Native Android Official)'
           body: |
-            ### 🚀 All18 Android APK v1.3.0 (Official Native Build)
+            ### 🚀 All18 Android APK v1.4.0 (Official Native Build)
             Compilado automáticamente mediante GitHub Actions con la arquitectura nativa en Kotlin + Rust (`com.all18.nativeapp`).
 
             #### 🌟 Características
@@ -101,8 +101,9 @@ jobs:
             - **Silencio Total (0 dB)**: Reproducción segura garantizada con `SilentPlayerManager`.
             - **Bypass Anti-Censura**: DNS sobre HTTPS (`AppDns` con Google y Cloudflare DoH) para evasión de bloqueos ISP.
             - **Rust Core**: parsing HTML, extracción de streams y scraping de fotos acelerados en Rust.
-            - **13 fuentes**: Pornhub, xHamster, XVideos, XNXX, YouPorn, EPorner, RedTube, Porn300, PornTrex, JustPorn, Porn.com, TNAFlix y SunPorno.
-            - **Sin navegador**: interfaz enfocada en AllTube, TikTok, 𝕏 y Perfil.
+            - **14 fuentes**: Pornhub, xHamster, XVideos, XNXX, YouPorn, EPorner, RedTube, Porn300, PornTrex, JustPorn, Porn.com, TNAFlix, SunPorno y YouJizz.
+            - **Vault**: descarga videos (MP4/HLS) y fotos para verlos offline.
+            - **Sin navegador**: interfaz enfocada en AllTube, TikTok, 𝕏, Vault y Perfil.
           files: release_builds/all18.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

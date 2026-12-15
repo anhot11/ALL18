@@ -99,7 +99,8 @@ def main():
         ("01-alltube", None, "all"),
         ("02-tiktok", "TikTok", None),
         ("03-xfeed", "𝕏", None),
-        ("04-profile", "Perfil", None),
+        ("04-vault", "Vault", None),
+        ("05-profile", "Perfil", None),
     ]
     for name, desc, text in steps:
         if desc or text:
@@ -111,8 +112,8 @@ def main():
                 size = shell("wm", "size")
                 m = re.search(r"(\d+)x(\d+)", size)
                 w, h = (int(m.group(1)), int(m.group(2))) if m else (1080, 2400)
-                slot = {"TikTok": 1, "𝕏": 2, "Perfil": 3, "all": 0}.get(desc or text, 0)
-                shell("input", "tap", str(int(w * (slot + 0.5) / 4)), str(int(h * 0.96)))
+                slot = {"TikTok": 1, "𝕏": 2, "Vault": 3, "Perfil": 4, "all": 0}.get(desc or text, 0)
+                shell("input", "tap", str(int(w * (slot + 0.5) / 5)), str(int(h * 0.96)))
                 print(f"[nav] {name}: fallback tap slot {slot}")
             else:
                 tap_node(node)
@@ -126,20 +127,75 @@ def main():
         report["steps"].append({"name": name, "screenshot": ok, "texts": texts})
         print(f"[step] {name} screenshot={ok} texts={texts[:5]}")
 
+    # Vault end-to-end test: open the first video, download it, then open Vault.
+    xml = dump_ui(out_dir, "06-vault-before")
+    nodes = parse_nodes(xml)
+    source_chip = find_node(nodes, text="SunPorno")
+    if source_chip is not None:
+        tap_node(source_chip)
+        time.sleep(8)
+        xml = dump_ui(out_dir, "06-vault-before")
+        nodes = parse_nodes(xml)
+    video_node = None
+    for n in nodes:
+        if "vistas" in n["text"].lower() or "views" in n["text"].lower():
+            video_node = n
+            break
+    if video_node is None:
+        for n in nodes:
+            if len(n["text"]) > 18 and n["cls"] == "android.widget.TextView":
+                video_node = n
+                break
+    vault_downloaded = False
+    if video_node is not None:
+        tap_node(video_node)
+        time.sleep(12)
+        xml = dump_ui(out_dir, "06-vault-before")
+        nodes = parse_nodes(xml)
+        dl = find_node(nodes, desc="Descargar")
+        if dl is not None:
+            tap_node(dl)
+            print("[vault] download tapped")
+            for _ in range(24):
+                time.sleep(5)
+                xml = dump_ui(out_dir, "06-vault-progress")
+                nodes = parse_nodes(xml)
+                if find_node(nodes, text="En Vault") is not None:
+                    vault_downloaded = True
+                    break
+        else:
+            print("[vault] download button not found")
+        shell("input", "keyevent", "4")  # back to AllTube
+        time.sleep(3)
+        xml = dump_ui(out_dir, "06-vault-before")
+        nodes = parse_nodes(xml)
+        vault_tab = find_node(nodes, desc="Vault")
+        if vault_tab is not None:
+            tap_node(vault_tab)
+            time.sleep(5)
+        ok = screenshot(os.path.join(out_dir, "06-vault.png"))
+        xml = dump_ui(out_dir, "06-vault")
+        nodes = parse_nodes(xml)
+        texts = [n["text"] for n in nodes if n["text"]][:12]
+        report["steps"].append({"name": "06-vault", "screenshot": ok, "texts": texts, "downloaded": vault_downloaded})
+        print(f"[vault] screenshot={ok} downloaded={vault_downloaded} texts={texts[:5]}")
+    else:
+        print("[vault] no video card found")
+
     # AllTube search test: go back to AllTube, open search, type a query and submit.
-    xml = dump_ui(out_dir, "05-alltube-search-before")
+    xml = dump_ui(out_dir, "07-alltube-search-before")
     nodes = parse_nodes(xml)
     all_node = find_node(nodes, text="all")
     if all_node is not None:
         tap_node(all_node)
         time.sleep(4)
-        xml = dump_ui(out_dir, "05-alltube-search-before")
+        xml = dump_ui(out_dir, "07-alltube-search-before")
         nodes = parse_nodes(xml)
     search_icon = find_node(nodes, desc="Buscar")
     if search_icon is not None:
         tap_node(search_icon)
         time.sleep(2)
-        xml = dump_ui(out_dir, "05-alltube-search-before")
+        xml = dump_ui(out_dir, "07-alltube-search-before")
         nodes = parse_nodes(xml)
         field = find_node(nodes, contains="Buscar en")
         if field is None:
@@ -155,11 +211,11 @@ def main():
         shell("input", "text", "pov")
         shell("input", "keyevent", "66")
         time.sleep(10)
-        ok = screenshot(os.path.join(out_dir, "05-alltube-search.png"))
-        xml = dump_ui(out_dir, "05-alltube-search")
+        ok = screenshot(os.path.join(out_dir, "07-alltube-search.png"))
+        xml = dump_ui(out_dir, "07-alltube-search")
         nodes = parse_nodes(xml)
         texts = [n["text"] for n in nodes if n["text"]][:12]
-        report["steps"].append({"name": "05-alltube-search", "screenshot": ok, "texts": texts})
+        report["steps"].append({"name": "07-alltube-search", "screenshot": ok, "texts": texts})
         print(f"[search] alltube query typed screenshot={ok} texts={texts[:5]}")
     else:
         print("[search] AllTube search icon not found")

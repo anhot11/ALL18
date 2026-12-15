@@ -80,6 +80,7 @@ object FeedFreshnessManager {
             "redgifs" -> 12
             "tnaflix" -> 13
             "sunporno" -> 14
+            "youjizz" -> 15
             else -> kotlin.math.abs(source.hashCode()) % 12 + 1
         }
         val pageOffset = ((cycle * salt) % 6)
@@ -104,10 +105,20 @@ object FeedFreshnessManager {
             .toSet()
     }
 
-    private fun isTitleDuplicate(tokens: Set<String>, seenTokenSets: List<Set<String>>): Boolean {
+    private fun isTitleDuplicate(
+        tokens: Set<String>,
+        seenTokenSets: List<Set<String>>,
+        tokenIndex: Map<String, List<Int>>
+    ): Boolean {
         if (tokens.size < 3) return false
-        for (seen in seenTokenSets) {
-            val intersection = tokens.intersect(seen).size
+        // Inverted index: only compare against titles that share at least one token.
+        val candidateIndices = HashSet<Int>()
+        for (token in tokens) {
+            tokenIndex[token]?.let { candidateIndices.addAll(it) }
+        }
+        for (idx in candidateIndices) {
+            val seen = seenTokenSets[idx]
+            val intersection = tokens.count { it in seen }
             val minSize = minOf(tokens.size, seen.size)
             if (minSize >= 3 && (intersection.toFloat() / minSize) >= 0.75f) {
                 return true
@@ -131,19 +142,24 @@ object FeedFreshnessManager {
         val queues = mutableMapOf<String, ArrayDeque<VideoItem>>()
         val globalSeenInBatch = mutableSetOf<String>()
         val seenTitleTokens = mutableListOf<Set<String>>()
+        val tokenIndex = mutableMapOf<String, MutableList<Int>>()
 
         for (list in nonEmpties) {
             for (item in list) {
                 if (item.id.isBlank() || globalSeenInBatch.contains(item.id)) continue
 
                 val tokens = normalizeTitle(item.title)
-                if (isTitleDuplicate(tokens, seenTitleTokens)) {
+                if (isTitleDuplicate(tokens, seenTitleTokens, tokenIndex)) {
                     continue
                 }
 
                 globalSeenInBatch.add(item.id)
                 if (tokens.size >= 3) {
+                    val idx = seenTitleTokens.size
                     seenTitleTokens.add(tokens)
+                    for (token in tokens) {
+                        tokenIndex.getOrPut(token) { mutableListOf() }.add(idx)
+                    }
                 }
 
                 val src = item.source.ifBlank { "Desconocido" }
@@ -183,9 +199,9 @@ object FeedFreshnessManager {
 
             val queue = queues[chosenSource]
             if (queue != null && queue.isNotEmpty()) {
-                // Preferir items no vistos previamente si existen en los primeros 3 de la cola elegida
+                // Preferir items no vistos previamente si existen en los primeros 8 de la cola elegida
                 var chosenIndex = 0
-                for (idx in 0 until minOf(3, queue.size)) {
+                for (idx in 0 until minOf(8, queue.size)) {
                     val candidateItem = queue.elementAt(idx)
                     if (!isSeen(candidateItem.id)) {
                         chosenIndex = idx

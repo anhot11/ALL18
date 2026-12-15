@@ -94,4 +94,46 @@ class FeedFreshnessManagerTest {
         assertFalse(FeedFreshnessManager.isSeen("${prefix}0"))
         assertTrue(FeedFreshnessManager.isSeen("${prefix}3004"))
     }
+
+    @Test
+    fun interweavePrioritizesUnseenItems() {
+        val seenId = "unseen_test_seen_${System.nanoTime()}"
+        FeedFreshnessManager.markSeen(seenId)
+        val list = listOf(
+            video(seenId, "Pornhub", "Seen clip alpha one"),
+            video("${seenId}_new", "Pornhub", "Fresh clip beta two")
+        )
+        val result = FeedFreshnessManager.interweaveDiverse(listOf(list), cycleSeed = 3)
+        assertEquals(2, result.size)
+        assertEquals("${seenId}_new", result.first().id)
+    }
+
+    @Test
+    fun interweaveHandlesThreeSourcesWithoutClustering() {
+        val sources = listOf("Pornhub", "XVideos", "TNAFlix")
+        val lists = sources.mapIndexed { sIdx, src ->
+            (1..4).map { i ->
+                video("s${sIdx}_$i", src, "Unique ${src.lowercase()} word${'a' + sIdx}${'a' + i} title")
+            }
+        }
+        val result = FeedFreshnessManager.interweaveDiverse(lists, cycleSeed = 11)
+        assertEquals(12, result.size)
+        for (i in 1 until result.size) {
+            assertTrue(
+                "Consecutive same source at $i: ${result[i - 1].source}",
+                result[i - 1].source != result[i].source
+            )
+        }
+    }
+
+    @Test
+    fun interweaveKeepsDistinctTitles() {
+        val list = listOf(
+            video("d1", "Pornhub", "Completely different cooking video"),
+            video("d2", "XVideos", "Another unrelated beach clip"),
+            video("d3", "TNAFlix", "Third unique movie scene")
+        )
+        val result = FeedFreshnessManager.interweaveDiverse(listOf(list), cycleSeed = 5)
+        assertEquals(3, result.size)
+    }
 }

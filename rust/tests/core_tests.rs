@@ -163,3 +163,24 @@ fn extracts_tnaflix_stream_highest_quality() {
     <source src="https://sl101.tnaflix.com/a-360p.mp4?x=1" type="video/mp4" size="360">"#;
     assert_eq!(stream::extract_stream("TNAFlix", html), "https://sl101.tnaflix.com/a-720p.mp4?x=1");
 }
+
+#[test]
+fn parses_youjizz_feed_and_stream() {
+    let html = r#"
+    <div class="video-thumb" data-videoId="130480501">
+      <a class="frame video" href="/videos/test-130480501.html">
+        <img data-original="//cdn.youjizz.com/t.jpg" alt="YJ Title">
+      </a>
+      <div class="video-title"><a href="/videos/test-130480501.html">YJ Title</a></div>
+      <span class="time">23:45</span>
+      <span class="i-hd">HD</span>
+    </div>"#;
+    let items = feed::parse_feed("YouJizz", html, "https://www.youjizz.com");
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0].id, "youjizz_130480501");
+    assert_eq!(items[0].title, "YJ Title");
+    assert_eq!(items[0].duration_seconds, 1425);
+    assert_eq!(items[0].quality, "HD");
+    let page = r#"{"quality":"480","filename":"\/\/cdn.youjizz.com\/480.mp4"},{"quality":"720","filename":"\/\/cdn.youjizz.com\/720.mp4"}"#;
+    assert_eq!(stream::extract_stream("YouJizz", page), "https://cdn.youjizz.com/720.mp4");
+}
