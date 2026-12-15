@@ -162,11 +162,14 @@ def main():
     print("[perf] gfx:", report["gfx"])
 
     temps = [s["batteryTempC"] for s in report["samples"] if s["batteryTempC"] is not None]
+    thermal = [t["c"] for s in report["samples"] for t in s.get("thermalService", [])]
     pss = [s["pssKb"] for s in report["samples"] if s["pssKb"] is not None]
     cpu = [s["cpuPct"] for s in report["samples"] if s["cpuPct"] is not None]
     report["summary"] = {
         "batteryTempAvgC": round(sum(temps) / len(temps), 2) if temps else None,
         "batteryTempMaxC": max(temps) if temps else None,
+        "thermalSensorAvgC": round(sum(thermal) / len(thermal), 2) if thermal else None,
+        "thermalSensorMaxC": max(thermal) if thermal else None,
         "pssAvgKb": round(sum(pss) / len(pss)) if pss else None,
         "pssMaxKb": max(pss) if pss else None,
         "cpuAvgPct": round(sum(cpu) / len(cpu), 2) if cpu else None,

@@ -80,10 +80,11 @@ def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     report = {"feeds": [], "photos": [], "generatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     feed_failures = 0
+    stream_failures = 0
     photo_failures = 0
 
     for source, url, base, headers in FEEDS:
-        entry = {"source": source, "url": url, "items": 0, "stream": "", "ok": False, "error": ""}
+        entry = {"source": source, "url": url, "items": 0, "stream": "", "feedOk": False, "streamOk": False, "ok": False, "error": ""}
         t0 = time.time()
         try:
             html = fetch(url, headers)
@@ -109,11 +110,15 @@ def main():
                     except Exception as e:
                         last_err = f"{type(e).__name__}: {e}"
                 entry["stream"] = stream[:140]
-                entry["ok"] = bool(stream)
-                if not stream and last_err:
-                    entry["error"] = last_err
+                entry["streamOk"] = bool(stream)
+                entry["ok"] = True
+                if not stream:
+                    stream_failures += 1
+                    if last_err:
+                        entry["error"] = last_err
             else:
                 entry["error"] = "0 items parsed"
+            entry["feedOk"] = entry["items"] > 0
         except Exception as e:
             entry["error"] = f"{type(e).__name__}: {e}"
         entry["elapsedSec"] = round(time.time() - t0, 2)
@@ -153,8 +158,8 @@ def main():
     with open(os.path.join(OUT_DIR, "scrape-report.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
 
-    print(f"feed_failures={feed_failures} photo_failures={photo_failures}")
-    return 1 if feed_failures > 2 else 0
+    print(f"feed_failures={feed_failures} stream_failures={stream_failures} photo_failures={photo_failures}")
+    return 1 if (feed_failures > 2 or stream_failures > 4) else 0
 
 
 if __name__ == "__main__":
