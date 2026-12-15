@@ -127,25 +127,38 @@ def main():
         report["steps"].append({"name": name, "screenshot": ok, "texts": texts})
         print(f"[step] {name} screenshot={ok} texts={texts[:5]}")
 
-    # Directory search test: tap the search field and type a query.
-    xml = dump_ui(out_dir, "03-directory")
+    # Directory search test: go back to Directory, tap the search field and type a query.
+    xml = dump_ui(out_dir, "06-directory-before-search")
     nodes = parse_nodes(xml)
+    dir_node = find_node(nodes, desc="Directorio")
+    if dir_node is not None:
+        tap_node(dir_node)
+        time.sleep(4)
+        xml = dump_ui(out_dir, "06-directory-before-search")
+        nodes = parse_nodes(xml)
     search_node = find_node(nodes, contains="Buscar entre")
     if search_node is None:
         search_node = find_node(nodes, cls="android.widget.EditText")
     if search_node is not None:
         tap_node(search_node)
-        time.sleep(1)
-        shell("input", "text", "porn")
-        time.sleep(3)
-        shell("input", "keyevent", "4")  # hide keyboard
-        time.sleep(1)
-        screenshot(os.path.join(out_dir, "06-directory-search.png"))
-        dump_ui(out_dir, "06-directory-search")
-        report["steps"].append({"name": "06-directory-search", "screenshot": True})
-        print("[search] directory query typed")
     else:
-        print("[search] directory search field not found")
+        size = shell("wm", "size")
+        m = re.search(r"(\d+)x(\d+)", size)
+        w, h = (int(m.group(1)), int(m.group(2))) if m else (1080, 2400)
+        shell("input", "tap", str(w // 2), str(int(h * 0.17)))
+        print("[search] fallback tap on search bar")
+    time.sleep(1)
+    shell("input", "text", "porn")
+    time.sleep(3)
+    shell("input", "keyevent", "4")  # hide keyboard
+    time.sleep(1)
+    search_png = os.path.join(out_dir, "06-directory-search.png")
+    ok = screenshot(search_png)
+    xml = dump_ui(out_dir, "06-directory-search")
+    nodes = parse_nodes(xml)
+    texts = [n["text"] for n in nodes if n["text"]][:12]
+    report["steps"].append({"name": "06-directory-search", "screenshot": ok, "texts": texts})
+    print(f"[search] directory query typed screenshot={ok} texts={texts[:5]}")
 
     logcat = adb("logcat", "-d", "-v", "time")
     with open(os.path.join(out_dir, "logcat.txt"), "w", encoding="utf-8") as f:

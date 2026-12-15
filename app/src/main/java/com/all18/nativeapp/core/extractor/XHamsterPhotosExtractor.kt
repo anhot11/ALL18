@@ -59,8 +59,10 @@ object XHamsterPhotosExtractor {
                             )
                         }
                     }
-                    Log.d(TAG, "Parsed ${cachedPhotos.size} 1000px high-res photos from XHamster (Rust)")
-                    return@withContext cachedPhotos.toList()
+                    if (cachedPhotos.isNotEmpty()) {
+                        Log.d(TAG, "Parsed ${cachedPhotos.size} 1000px high-res photos from XHamster (Rust)")
+                        return@withContext cachedPhotos.toList()
+                    }
                 } catch (_: Exception) {}
             }
 

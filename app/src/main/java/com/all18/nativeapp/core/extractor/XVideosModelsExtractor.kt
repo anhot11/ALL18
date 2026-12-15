@@ -63,8 +63,10 @@ object XVideosModelsExtractor {
                             )
                         }
                     }
-                    Log.d(TAG, "Parsed ${cachedModels.size} verified models from XVideos (Rust)")
-                    return@withContext cachedModels.toList()
+                    if (cachedModels.isNotEmpty()) {
+                        Log.d(TAG, "Parsed ${cachedModels.size} verified models from XVideos (Rust)")
+                        return@withContext cachedModels.toList()
+                    }
                 } catch (_: Exception) {}
             }
 

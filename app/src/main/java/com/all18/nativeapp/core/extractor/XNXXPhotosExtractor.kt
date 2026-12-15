@@ -69,8 +69,10 @@ object XNXXPhotosExtractor {
                             )
                         }
                     }
-                    Log.d(TAG, "Parsed ${cachedModels.size} models and photo galleries from XNXX (Rust)")
-                    return@withContext cachedModels.toList()
+                    if (cachedModels.isNotEmpty()) {
+                        Log.d(TAG, "Parsed ${cachedModels.size} models and photo galleries from XNXX (Rust)")
+                        return@withContext cachedModels.toList()
+                    }
                 } catch (_: Exception) {}
             }
 

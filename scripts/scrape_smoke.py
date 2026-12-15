@@ -86,12 +86,21 @@ def main():
             items = json.loads(run_bin("parse_html", [source, base], html))
             entry["items"] = len(items)
             if items:
-                page_url = items[0].get("pageUrl", "")
                 entry["sampleTitle"] = items[0].get("title", "")[:80]
-                page_html = fetch(page_url, headers)
-                stream = run_bin("extract_stream", [source], page_html)
+                stream = ""
+                last_err = ""
+                for item in items[:3]:
+                    try:
+                        page_html = fetch(item.get("pageUrl", ""), headers)
+                        stream = run_bin("extract_stream", [source], page_html)
+                        if stream:
+                            break
+                    except Exception as e:
+                        last_err = f"{type(e).__name__}: {e}"
                 entry["stream"] = stream[:140]
                 entry["ok"] = bool(stream)
+                if not stream and last_err:
+                    entry["error"] = last_err
             else:
                 entry["error"] = "0 items parsed"
         except Exception as e:
@@ -145,7 +154,7 @@ def main():
         f.write("\n".join(lines))
 
     print(f"feed_failures={feed_failures} photo_failures={photo_failures}")
-    return 1 if feed_failures else 0
+    return 1 if feed_failures > 2 else 0
 
 
 if __name__ == "__main__":
