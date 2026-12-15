@@ -67,7 +67,7 @@ object PornTrexExtractor : VideoExtractor {
 
             val nativeItems = NativeCore.parseFeedSafe("PornTrex", html, BASE_URL)
             if (nativeItems.isNotEmpty()) {
-                Log.d(TAG, "Parsed ${nativeItems.size} videos from $targetUrl (Rust)")
+                Log.d(TAG, "Parsed ${nativeItems.size} videos from $url (Rust)")
                 return nativeItems
             }
 

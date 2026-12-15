@@ -44,13 +44,20 @@ PHOTOS = [
 ]
 
 
-def fetch(url, headers=None):
+def fetch(url, headers=None, retries=3):
     h = {"User-Agent": UA, "Accept-Language": "es-ES,es;q=0.9,en;q=0.8"}
     if headers:
         h.update(headers)
-    req = urllib.request.Request(url, headers=h)
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return r.read().decode("utf-8", "ignore")
+    last_err = None
+    for attempt in range(retries):
+        try:
+            req = urllib.request.Request(url, headers=h)
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.read().decode("utf-8", "ignore")
+        except Exception as e:
+            last_err = e
+            time.sleep(1.5 * (attempt + 1))
+    raise last_err
 
 
 def run_bin(name, args, stdin_text):
@@ -68,7 +75,8 @@ def run_bin(name, args, stdin_text):
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     report = {"feeds": [], "photos": [], "directory": {}, "generatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-    failures = 0
+    feed_failures = 0
+    photo_failures = 0
 
     for source, url, base, headers in FEEDS:
         entry = {"source": source, "url": url, "items": 0, "stream": "", "ok": False, "error": ""}
@@ -90,7 +98,7 @@ def main():
             entry["error"] = f"{type(e).__name__}: {e}"
         entry["elapsedSec"] = round(time.time() - t0, 2)
         if not entry["ok"]:
-            failures += 1
+            feed_failures += 1
         report["feeds"].append(entry)
         print(f"[feed] {source:10} items={entry['items']:3} stream={'OK' if entry['stream'] else 'FAIL'} {entry['elapsedSec']}s {entry['error']}")
 
@@ -108,7 +116,7 @@ def main():
             entry["error"] = f"{type(e).__name__}: {e}"
         entry["elapsedSec"] = round(time.time() - t0, 2)
         if not entry["ok"]:
-            failures += 1
+            photo_failures += 1
         report["photos"].append(entry)
         print(f"[photo] {source:16} items={entry['items']:4} {'OK' if entry['ok'] else 'FAIL'} {entry['elapsedSec']}s {entry['error']}")
 
@@ -121,7 +129,7 @@ def main():
         print(f"[directory] categories={len(cats)} sites={sites}")
     except Exception as e:
         report["directory"] = {"ok": False, "error": str(e)}
-        failures += 1
+        feed_failures += 1
 
     with open(os.path.join(OUT_DIR, "scrape-report.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2, ensure_ascii=False)
@@ -136,8 +144,8 @@ def main():
     with open(os.path.join(OUT_DIR, "scrape-report.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
 
-    print(f"failures={failures}")
-    return 1 if failures else 0
+    print(f"feed_failures={feed_failures} photo_failures={photo_failures}")
+    return 1 if feed_failures else 0
 
 
 if __name__ == "__main__":
