@@ -33,6 +33,10 @@ FEEDS = [
      {"Referer": "https://www.justporn.com/"}),
     ("Porn.com", "https://es.porn.com/search?q=all&pg=1", "https://es.porn.com",
      {"Referer": "https://es.porn.com/"}),
+    ("TNAFlix", "https://www.tnaflix.com/hd-videos", "https://www.tnaflix.com",
+     {"Referer": "https://www.tnaflix.com/"}),
+    ("SunPorno", "https://www.sunporno.com/", "https://www.sunporno.com",
+     {"Referer": "https://www.sunporno.com/"}),
 ]
 
 PHOTOS = [
@@ -74,7 +78,7 @@ def run_bin(name, args, stdin_text):
 
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
-    report = {"feeds": [], "photos": [], "directory": {}, "generatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    report = {"feeds": [], "photos": [], "generatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     feed_failures = 0
     photo_failures = 0
 
@@ -85,6 +89,13 @@ def main():
             html = fetch(url, headers)
             items = json.loads(run_bin("parse_html", [source, base], html))
             entry["items"] = len(items)
+            try:
+                bench = json.loads(run_bin("bench_parse", [source, base, "10"], html))
+                entry["parseAvgMs"] = bench.get("avgMs")
+                entry["parseMbPerSec"] = bench.get("mbPerSec")
+                entry["htmlKb"] = bench.get("htmlKb")
+            except Exception:
+                pass
             if items:
                 entry["sampleTitle"] = items[0].get("title", "")[:80]
                 stream = ""
@@ -129,27 +140,16 @@ def main():
         report["photos"].append(entry)
         print(f"[photo] {source:16} items={entry['items']:4} {'OK' if entry['ok'] else 'FAIL'} {entry['elapsedSec']}s {entry['error']}")
 
-    try:
-        with open(os.path.join(ROOT, "app", "src", "main", "assets", "directory.json"), encoding="utf-8") as f:
-            d = json.load(f)
-        cats = d.get("categories", [])
-        sites = sum(len(c.get("sites", [])) for c in cats)
-        report["directory"] = {"categories": len(cats), "sites": sites, "ok": len(cats) > 0 and sites > 0}
-        print(f"[directory] categories={len(cats)} sites={sites}")
-    except Exception as e:
-        report["directory"] = {"ok": False, "error": str(e)}
-        feed_failures += 1
-
     with open(os.path.join(OUT_DIR, "scrape-report.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2, ensure_ascii=False)
 
-    lines = ["# All18 scrape smoke report", "", f"Generated: {report['generatedAt']}", "", "## Feeds", "", "| Source | Items | Stream | Time | Error |", "|---|---:|---|---:|---|"]
+    lines = ["# All18 scrape smoke report", "", f"Generated: {report['generatedAt']}", "", "## Feeds", "", "| Source | Items | Stream | Parse ms | MB/s | Time | Error |", "|---|---:|---|---:|---:|---:|---|"]
     for e in report["feeds"]:
-        lines.append(f"| {e['source']} | {e['items']} | {'OK' if e['stream'] else 'FAIL'} | {e['elapsedSec']}s | {e['error']} |")
+        lines.append(f"| {e['source']} | {e['items']} | {'OK' if e['stream'] else 'FAIL'} | {e.get('parseAvgMs','-')} | {e.get('parseMbPerSec','-')} | {e['elapsedSec']}s | {e['error']} |")
     lines += ["", "## Photos", "", "| Source | Items | Time | Error |", "|---|---:|---:|---|"]
     for e in report["photos"]:
         lines.append(f"| {e['source']} | {e['items']} | {e['elapsedSec']}s | {e['error']} |")
-    lines += ["", f"Directory: {report['directory']}", ""]
+    lines += [""]
     with open(os.path.join(OUT_DIR, "scrape-report.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
 

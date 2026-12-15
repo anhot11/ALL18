@@ -1,4 +1,4 @@
-use all18core::{directory, feed, photos, stream, util};
+use all18core::{feed, photos, stream, util};
 
 #[test]
 fn duration_and_url_helpers() {
@@ -119,11 +119,47 @@ fn parses_photos() {
 }
 
 #[test]
-fn directory_search() {
-    let json = r#"{"categories":[{"id":"c1","title":"Tubes","type":"video_tubes","sites":[{"site_id":"s1","name":"PornHub","url":"https://pornhub.com","description":"tube"}]}]}"#;
-    assert_eq!(directory::init(json), 1);
-    let res = directory::search("porn", "all");
-    assert!(res.contains("PornHub"));
-    let res2 = directory::search("porn", "live_cams");
-    assert_eq!(res2, "[]");
+fn parses_tnaflix_feed() {
+    let html = r#"
+    <div data-vid="9325931">
+      <a class="thumb" href="https://www.tnaflix.com/anal-porn/test/video9325931">
+        <img src="https://img.tnaflix.com/thumb.jpg" alt="TNA Title">
+        <div class="video-duration">06:16</div>
+        <div class="max-quality">720p</div>
+      </a>
+    </div>"#;
+    let items = feed::parse_feed("TNAFlix", html, "https://www.tnaflix.com");
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0].id, "tnaflix_9325931");
+    assert_eq!(items[0].title, "TNA Title");
+    assert_eq!(items[0].duration_seconds, 376);
+    assert_eq!(items[0].quality, "720p");
+}
+
+#[test]
+fn parses_sunporno_feed_and_stream() {
+    let html = r#"
+    <div class="list-videos">
+      <div class="item">
+        <a href="https://www.sunporno.com/v/110441/test/" title="Sun Title">
+          <div class="img"><img src="https://acdn.sunporno.com/t.jpg" alt="Sun Title"><div class="duration">10:39</div></div>
+        </a>
+      </div>
+    </div>"#;
+    let items = feed::parse_feed("SunPorno", html, "https://www.sunporno.com");
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0].id, "sunporno_110441");
+    assert_eq!(items[0].title, "Sun Title");
+    assert_eq!(items[0].duration_seconds, 639);
+    let page = r#"var x = { video_url: 'https://www.sunporno.com/get_file/3/a/110441.mp4/?v-acctoken=abc' };"#;
+    assert_eq!(stream::extract_stream("SunPorno", page), "https://www.sunporno.com/get_file/3/a/110441.mp4/?v-acctoken=abc");
+}
+
+#[test]
+fn extracts_tnaflix_stream_highest_quality() {
+    let html = r#"
+    <source src="https://sl101.tnaflix.com/a-480p.mp4?x=1" type="video/mp4" size="480">
+    <source src="https://sl101.tnaflix.com/a-720p.mp4?x=1" type="video/mp4" size="720">
+    <source src="https://sl101.tnaflix.com/a-360p.mp4?x=1" type="video/mp4" size="360">"#;
+    assert_eq!(stream::extract_stream("TNAFlix", html), "https://sl101.tnaflix.com/a-720p.mp4?x=1");
 }

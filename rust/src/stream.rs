@@ -11,6 +11,8 @@ pub fn extract_stream(source: &str, html: &str) -> String {
         "porntrex" => extract_porntrex(html),
         "justporn" => extract_justporn(html),
         "porn.com" | "porncom" => extract_porncom(html),
+        "tnaflix" => extract_tnaflix(html),
+        "sunporno" => extract_sunporno(html),
         _ => String::new(),
     }
 }
@@ -179,6 +181,42 @@ fn extract_porncom(html: &str) -> String {
     }
     if let Some(c) = regex(r#"(https?://[^\s"'<>]+?\.mp4[^\s"'<>]*)"#).captures(html) {
         return c[1].to_string();
+    }
+    String::new()
+}
+
+fn extract_tnaflix(html: &str) -> String {
+    // Pick the highest quality <source src="...mp4..." size="...">.
+    let re = regex(r#"<source[^>]+src=["']([^"']+\.mp4[^"']*)["'][^>]*>"#);
+    let size_re = regex(r#"size=["']?(\d+)"#);
+    let mut best = String::new();
+    let mut best_size = 0i32;
+    for c in re.captures_iter(html) {
+        let url = c[1].to_string();
+        let size = size_re
+            .captures(&c[0])
+            .and_then(|s| s[1].parse::<i32>().ok())
+            .unwrap_or(0);
+        if size >= best_size {
+            best_size = size;
+            best = url;
+        }
+    }
+    best
+}
+
+fn extract_sunporno(html: &str) -> String {
+    if let Some(c) = regex(r#"video_url\s*:\s*['"]([^'"]+)['"]"#).captures(html) {
+        let url = c[1].to_string();
+        if !url.is_empty() {
+            return url;
+        }
+    }
+    for c in regex(r#"(https?://[^"'\s<>]+\.mp4[^"'\s<>]*)"#).captures_iter(html) {
+        let url = c[1].to_string();
+        if !url.contains("preview") && !url.contains("_t.") {
+            return url;
+        }
     }
     String::new()
 }

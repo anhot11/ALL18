@@ -61,6 +61,11 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Run Kotlin unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest --stacktrace
+
       - name: Build APK with Gradle
         run: |
           chmod +x gradlew
@@ -83,10 +88,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
         with:
-          tag_name: v1.2.0
-          name: 'All18 APK v1.2.0 (Native Android Official)'
+          tag_name: v1.3.0
+          name: 'All18 APK v1.3.0 (Native Android Official)'
           body: |
-            ### 🚀 All18 Android APK v1.2.0 (Official Native Build)
+            ### 🚀 All18 Android APK v1.3.0 (Official Native Build)
             Compilado automáticamente mediante GitHub Actions con la arquitectura nativa en Kotlin + Rust (`com.all18.nativeapp`).
 
             #### 🌟 Características
@@ -95,7 +100,9 @@ jobs:
             - **𝕏 Feed**: 100% UI Twitter / 𝕏 con pestañas dinámicas y reproductor integrado.
             - **Silencio Total (0 dB)**: Reproducción segura garantizada con `SilentPlayerManager`.
             - **Bypass Anti-Censura**: DNS sobre HTTPS (`AppDns` con Google y Cloudflare DoH) para evasión de bloqueos ISP.
-            - **Rust Core**: parsing HTML, extracción de streams, scraping de fotos y búsqueda del directorio acelerados en Rust.
+            - **Rust Core**: parsing HTML, extracción de streams y scraping de fotos acelerados en Rust.
+            - **13 fuentes**: Pornhub, xHamster, XVideos, XNXX, YouPorn, EPorner, RedTube, Porn300, PornTrex, JustPorn, Porn.com, TNAFlix y SunPorno.
+            - **Sin navegador**: interfaz enfocada en AllTube, TikTok, 𝕏 y Perfil.
           files: release_builds/all18.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

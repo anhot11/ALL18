@@ -141,7 +141,6 @@ private fun VideoCardSkeleton(brush: Brush) {
 fun AllTubeScreen(
     viewModel: AllTubeViewModel,
     onNavigateToProfile: () -> Unit = {},
-    onNavigateToDirectory: () -> Unit = {},
     onVideoClick: (VideoItem) -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -715,10 +714,6 @@ fun AllTubeScreen(
                     selectedSource = selectedSource,
                     sources = viewModel.sources,
                     onSelectSource = { viewModel.selectSource(it) },
-                    onNavigateToDirectory = {
-                        showOptionsSheet = false
-                        onNavigateToDirectory()
-                    },
                     onNavigateToProfile = {
                         showOptionsSheet = false
                         onNavigateToProfile()
@@ -1033,7 +1028,6 @@ private fun AllTubeOptionsContent(
     selectedSource: String,
     sources: List<String>,
     onSelectSource: (String) -> Unit,
-    onNavigateToDirectory: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onClose: () -> Unit
 ) {
@@ -1692,62 +1686,6 @@ private fun AllTubeOptionsContent(
         }
 
         Spacer(modifier = Modifier.height(14.dp))
-
-        // Opción: Directorio 18+ Completo (+2,280 Sitios y 98 Categorías)
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFF1F1F1F))
-                .clickable { onNavigateToDirectory() }
-                .padding(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(PornhubOrangeOfficial.copy(alpha = 0.2f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Explore,
-                            contentDescription = null,
-                            tint = PornhubOrangeOfficial,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = "Directorio 18+ (+2,280 Sitios)",
-                            color = Color.White,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Explora 98 categorías de tubes, juegos, hentai y cams",
-                            color = Color(0xFFAAAAAA),
-                            fontSize = 11.sp
-                        )
-                    }
-                }
-
-                Icon(
-                    imageVector = Icons.Default.ArrowForward,
-                    contentDescription = null,
-                    tint = Color(0xFF888888),
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
 
         // Opción 4: Acceso directo a Mi Perfil
         Box(

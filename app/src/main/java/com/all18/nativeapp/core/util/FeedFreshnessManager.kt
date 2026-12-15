@@ -78,6 +78,8 @@ object FeedFreshnessManager {
             "justporn" -> 10
             "porn.com", "porncom" -> 11
             "redgifs" -> 12
+            "tnaflix" -> 13
+            "sunporno" -> 14
             else -> kotlin.math.abs(source.hashCode()) % 12 + 1
         }
         val pageOffset = ((cycle * salt) % 6)

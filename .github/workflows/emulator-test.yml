@@ -98,6 +98,11 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Run Kotlin unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest --stacktrace
+
       - name: Build APK with Gradle
         run: |
           chmod +x gradlew
@@ -141,6 +146,7 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             python3 scripts/emulator_smoke.py apk/app-debug.apk screenshots
+            python3 scripts/perf_test.py perf
 
       - name: Upload screenshots and logs
         if: always()
@@ -148,4 +154,12 @@ jobs:
         with:
           name: all18-emulator-screenshots
           path: screenshots/
+          if-no-files-found: warn
+
+      - name: Upload performance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: all18-perf-report
+          path: perf/
           if-no-files-found: warn

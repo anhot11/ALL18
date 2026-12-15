@@ -1,0 +1,85 @@
+package com.all18.nativeapp.core.util
+
+import com.all18.nativeapp.core.model.VideoItem
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class FeedFreshnessManagerTest {
+
+    private fun video(id: String, source: String, title: String) = VideoItem(
+        id = id,
+        title = title,
+        thumbUrl = "",
+        pageUrl = "https://example.com/$id",
+        source = source
+    )
+
+    @Test
+    fun normalizeTitleStripsBrandsQualityAndPunctuation() {
+        val tokens = FeedFreshnessManager.normalizeTitle("Pornhub [HD] Big-Tits 1080p Compilation!")
+        assertTrue(tokens.contains("big"))
+        assertTrue(tokens.contains("tits"))
+        assertTrue(tokens.contains("compilation"))
+        assertFalse(tokens.contains("pornhub"))
+        assertFalse(tokens.contains("1080p"))
+        assertFalse(tokens.contains("hd"))
+    }
+
+    @Test
+    fun interweaveDeduplicatesIdsAndSimilarTitles() {
+        val a = listOf(
+            video("a1", "Pornhub", "Amazing beach vacation with friends"),
+            video("a2", "Pornhub", "Amazing beach vacation with friends"), // duplicate title
+            video("a3", "Pornhub", "Completely different clip about cooking")
+        )
+        val b = listOf(
+            video("b1", "XVideos", "Amazing beach vacation with friends"), // cross-source duplicate
+            video("b2", "XVideos", "Another unique title for testing")
+        )
+        val result = FeedFreshnessManager.interweaveDiverse(listOf(a, b), cycleSeed = 42)
+        val ids = result.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+        assertFalse(ids.contains("a2"))
+        assertTrue(ids.contains("a1"))
+        assertTrue(ids.contains("a3"))
+        assertTrue(ids.contains("b2"))
+    }
+
+    @Test
+    fun interweaveAvoidsConsecutiveSameSourceWhenPossible() {
+        val a = (1..5).map { video("a$it", "Pornhub", "Alpha unique title number $it") }
+        val b = (1..5).map { video("b$it", "XVideos", "Beta unique title number $it") }
+        val result = FeedFreshnessManager.interweaveDiverse(listOf(a, b), cycleSeed = 7)
+        assertEquals(10, result.size)
+        for (i in 1 until result.size) {
+            assertTrue(
+                "Consecutive same source at $i: ${result[i - 1].source}",
+                result[i - 1].source != result[i].source
+            )
+        }
+    }
+
+    @Test
+    fun effectivePageStaysInValidRange() {
+        repeat(20) {
+            FeedFreshnessManager.nextReloadCycle()
+            val page = FeedFreshnessManager.getEffectivePage("Pornhub", 1)
+            assertTrue("page=$page", page in 1..6)
+        }
+        val base = FeedFreshnessManager.getEffectivePage("Pornhub", 3)
+        assertTrue("base=$base", base in 3..5)
+    }
+
+    @Test
+    fun seenTrackingWorks() {
+        val id = "seen_test_${System.nanoTime()}"
+        assertFalse(FeedFreshnessManager.isSeen(id))
+        FeedFreshnessManager.markSeen(id)
+        assertTrue(FeedFreshnessManager.isSeen(id))
+        FeedFreshnessManager.markAllSeen(listOf("$id-1", "$id-2"))
+        assertTrue(FeedFreshnessManager.isSeen("$id-1"))
+        assertTrue(FeedFreshnessManager.isSeen("$id-2"))
+    }
+}

@@ -172,7 +172,7 @@ object PornComExtractor : VideoExtractor {
                 }
                 if (thumbUrl.startsWith("//")) thumbUrl = "https:$thumbUrl"
 
-                val isHd = title.contains("HD", ignoreCase = true) || url.contains("4k")
+                val isHd = title.contains("HD", ignoreCase = true) || pageUrl.contains("4k")
                 val quality = if (isHd) "HD" else ""
 
                 list.add(

@@ -67,6 +67,8 @@ pub fn parse_feed(source: &str, html: &str, base_url: &str) -> Vec<VideoItem> {
         "porntrex" => parse_porntrex(html, base_url),
         "justporn" => parse_justporn(html, base_url),
         "porn.com" | "porncom" => parse_porncom(html, base_url),
+        "tnaflix" => parse_tnaflix(html, base_url),
+        "sunporno" => parse_sunporno(html, base_url),
         _ => Vec::new(),
     }
 }
@@ -743,6 +745,117 @@ fn parse_porncom(html: &str, base_url: &str) -> Vec<VideoItem> {
             author,
             quality: if is_hd { "HD".to_string() } else { String::new() },
             source: "Porn.com".to_string(),
+            is_favorite: false,
+        });
+    }
+    out
+}
+
+fn parse_tnaflix(html: &str, base_url: &str) -> Vec<VideoItem> {
+    let doc = Html::parse_document(html);
+    let mut out = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for el in doc.select(&sel("div[data-vid]")) {
+        let Some(link) = first(el, "a.thumb, a[href*='/video']") else { continue };
+        let href = attr(link, "href");
+        if href.is_empty() {
+            continue;
+        }
+        let page_url = resolve_url(base_url, &href);
+        let mut raw_id = attr(el, "data-vid");
+        if raw_id.is_empty() {
+            if let Some(c) = regex(r"/video(\d+)").captures(&page_url) {
+                raw_id = c[1].to_string();
+            }
+        }
+        if raw_id.is_empty() || !seen.insert(raw_id.clone()) {
+            continue;
+        }
+        let img = first(el, "img");
+        let mut title = img.map(|i| attr(i, "alt")).unwrap_or_default();
+        if title.is_empty() {
+            title = attr(link, "title");
+        }
+        if title.is_empty() {
+            title = text(link);
+        }
+        if title.is_empty() {
+            title = "Video TNAFlix".to_string();
+        }
+        let thumb = normalize_thumb(&img.map(|i| attr(i, "src")).unwrap_or_default());
+        let duration = first(el, ".video-duration")
+            .map(text)
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "10:00".to_string());
+        let quality = first(el, ".max-quality")
+            .map(text)
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "HD".to_string());
+
+        out.push(VideoItem {
+            id: format!("tnaflix_{}", raw_id),
+            title,
+            thumb_url: thumb,
+            page_url,
+            duration_text: duration.clone(),
+            duration_seconds: parse_duration_seconds(&duration),
+            author: "TNAFlix".to_string(),
+            source: "TNAFlix".to_string(),
+            quality,
+            views: String::new(),
+            is_favorite: false,
+        });
+    }
+    out
+}
+
+fn parse_sunporno(html: &str, base_url: &str) -> Vec<VideoItem> {
+    let doc = Html::parse_document(html);
+    let mut out = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for el in doc.select(&sel(".list-videos .item, div.item")) {
+        let Some(link) = first(el, "a[href*='/v/']") else { continue };
+        let href = attr(link, "href");
+        if href.is_empty() {
+            continue;
+        }
+        let page_url = resolve_url(base_url, &href);
+        let raw_id = regex(r"/v/(\d+)/")
+            .captures(&page_url)
+            .map(|c| c[1].to_string())
+            .unwrap_or_default();
+        if raw_id.is_empty() || !seen.insert(raw_id.clone()) {
+            continue;
+        }
+        let img = first(el, "img");
+        let mut title = attr(link, "title");
+        if title.is_empty() {
+            title = img.map(|i| attr(i, "alt")).unwrap_or_default();
+        }
+        if title.is_empty() {
+            title = "Video SunPorno".to_string();
+        }
+        let mut thumb = img.map(|i| attr(i, "src")).unwrap_or_default();
+        if thumb.is_empty() {
+            thumb = img.map(|i| attr(i, "data-webp")).unwrap_or_default();
+        }
+        let thumb = normalize_thumb(&thumb);
+        let duration = first(el, ".duration")
+            .map(text)
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "10:00".to_string());
+
+        out.push(VideoItem {
+            id: format!("sunporno_{}", raw_id),
+            title,
+            thumb_url: thumb,
+            page_url,
+            duration_text: duration.clone(),
+            duration_seconds: parse_duration_seconds(&duration),
+            author: "SunPorno".to_string(),
+            source: "SunPorno".to_string(),
+            quality: "HD".to_string(),
+            views: String::new(),
             is_favorite: false,
         });
     }

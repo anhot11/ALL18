@@ -98,9 +98,8 @@ def main():
     steps = [
         ("01-alltube", None, "all"),
         ("02-tiktok", "TikTok", None),
-        ("03-directory", "Directorio", None),
-        ("04-xfeed", "𝕏", None),
-        ("05-profile", "Perfil", None),
+        ("03-xfeed", "𝕏", None),
+        ("04-profile", "Perfil", None),
     ]
     for name, desc, text in steps:
         if desc or text:
@@ -112,8 +111,8 @@ def main():
                 size = shell("wm", "size")
                 m = re.search(r"(\d+)x(\d+)", size)
                 w, h = (int(m.group(1)), int(m.group(2))) if m else (1080, 2400)
-                slot = {"TikTok": 1, "Directorio": 2, "𝕏": 3, "Perfil": 4, "all": 0}.get(desc or text, 0)
-                shell("input", "tap", str(int(w * (slot + 0.5) / 5)), str(int(h * 0.96)))
+                slot = {"TikTok": 1, "𝕏": 2, "Perfil": 3, "all": 0}.get(desc or text, 0)
+                shell("input", "tap", str(int(w * (slot + 0.5) / 4)), str(int(h * 0.96)))
                 print(f"[nav] {name}: fallback tap slot {slot}")
             else:
                 tap_node(node)
@@ -127,38 +126,43 @@ def main():
         report["steps"].append({"name": name, "screenshot": ok, "texts": texts})
         print(f"[step] {name} screenshot={ok} texts={texts[:5]}")
 
-    # Directory search test: go back to Directory, tap the search field and type a query.
-    xml = dump_ui(out_dir, "06-directory-before-search")
+    # AllTube search test: go back to AllTube, open search, type a query and submit.
+    xml = dump_ui(out_dir, "05-alltube-search-before")
     nodes = parse_nodes(xml)
-    dir_node = find_node(nodes, desc="Directorio")
-    if dir_node is not None:
-        tap_node(dir_node)
+    all_node = find_node(nodes, text="all")
+    if all_node is not None:
+        tap_node(all_node)
         time.sleep(4)
-        xml = dump_ui(out_dir, "06-directory-before-search")
+        xml = dump_ui(out_dir, "05-alltube-search-before")
         nodes = parse_nodes(xml)
-    search_node = find_node(nodes, contains="Buscar entre")
-    if search_node is None:
-        search_node = find_node(nodes, cls="android.widget.EditText")
-    if search_node is not None:
-        tap_node(search_node)
+    search_icon = find_node(nodes, desc="Buscar")
+    if search_icon is not None:
+        tap_node(search_icon)
+        time.sleep(2)
+        xml = dump_ui(out_dir, "05-alltube-search-before")
+        nodes = parse_nodes(xml)
+        field = find_node(nodes, contains="Buscar en")
+        if field is None:
+            field = find_node(nodes, cls="android.widget.EditText")
+        if field is not None:
+            tap_node(field)
+        else:
+            size = shell("wm", "size")
+            m = re.search(r"(\d+)x(\d+)", size)
+            w, h = (int(m.group(1)), int(m.group(2))) if m else (1080, 2400)
+            shell("input", "tap", str(w // 2), str(int(h * 0.12)))
+        time.sleep(1)
+        shell("input", "text", "pov")
+        shell("input", "keyevent", "66")
+        time.sleep(10)
+        ok = screenshot(os.path.join(out_dir, "05-alltube-search.png"))
+        xml = dump_ui(out_dir, "05-alltube-search")
+        nodes = parse_nodes(xml)
+        texts = [n["text"] for n in nodes if n["text"]][:12]
+        report["steps"].append({"name": "05-alltube-search", "screenshot": ok, "texts": texts})
+        print(f"[search] alltube query typed screenshot={ok} texts={texts[:5]}")
     else:
-        size = shell("wm", "size")
-        m = re.search(r"(\d+)x(\d+)", size)
-        w, h = (int(m.group(1)), int(m.group(2))) if m else (1080, 2400)
-        shell("input", "tap", str(w // 2), str(int(h * 0.17)))
-        print("[search] fallback tap on search bar")
-    time.sleep(1)
-    shell("input", "text", "porn")
-    time.sleep(3)
-    shell("input", "keyevent", "4")  # hide keyboard
-    time.sleep(1)
-    search_png = os.path.join(out_dir, "06-directory-search.png")
-    ok = screenshot(search_png)
-    xml = dump_ui(out_dir, "06-directory-search")
-    nodes = parse_nodes(xml)
-    texts = [n["text"] for n in nodes if n["text"]][:12]
-    report["steps"].append({"name": "06-directory-search", "screenshot": ok, "texts": texts})
-    print(f"[search] directory query typed screenshot={ok} texts={texts[:5]}")
+        print("[search] AllTube search icon not found")
 
     logcat = adb("logcat", "-d", "-v", "time")
     with open(os.path.join(out_dir, "logcat.txt"), "w", encoding="utf-8") as f:

@@ -1,13 +1,33 @@
 package com.all18.nativeapp.core.network
 
+import android.content.Context
+import okhttp3.Cache
 import okhttp3.OkHttpClient
+import java.io.File
 import java.util.concurrent.TimeUnit
 
 object AppNetworkClient {
     private const val DEFAULT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+    private const val CACHE_SIZE_BYTES = 50L * 1024L * 1024L
+
+    @Volatile
+    private var cacheDir: File? = null
+
+    fun init(context: Context) {
+        if (cacheDir == null) {
+            cacheDir = File(context.applicationContext.cacheDir, "http_cache")
+        }
+    }
 
     val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
+            .apply {
+                cacheDir?.let { dir ->
+                    try {
+                        cache(Cache(dir, CACHE_SIZE_BYTES))
+                    } catch (_: Exception) {}
+                }
+            }
             .dns(AppDns)
             .addInterceptor { chain ->
                 val original = chain.request()

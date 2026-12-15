@@ -1,14 +1,13 @@
 package com.all18.nativeapp.core.native
 
 import android.util.Log
-import com.all18.nativeapp.core.model.AdultSite
 import com.all18.nativeapp.core.model.VideoItem
 import org.json.JSONArray
 
 /**
  * JNI bridge to the Rust native core (rust/ -> liball18core.so).
  *
- * Heavy HTML parsing, stream extraction, photo scraping and directory search run in Rust.
+ * Heavy HTML parsing, stream extraction and photo scraping run in Rust.
  * Every helper degrades gracefully to the Kotlin implementation when the native library
  * is not present (e.g. unit tests or an APK built without the NDK step).
  */
@@ -31,8 +30,6 @@ object NativeCore {
     external fun parseFeed(source: String, html: String, baseUrl: String): String
     external fun extractStream(source: String, html: String): String
     external fun parsePhotos(source: String, html: String): String
-    external fun directoryInit(json: String): Int
-    external fun directorySearch(query: String, group: String): String
 
     fun parseFeedSafe(source: String, html: String, baseUrl: String): List<VideoItem> {
         if (!loaded) return emptyList()
@@ -64,26 +61,6 @@ object NativeCore {
         }
     }
 
-    fun directoryInitSafe(json: String): Int {
-        if (!loaded) return -1
-        return try {
-            directoryInit(json)
-        } catch (t: Throwable) {
-            Log.w(TAG, "directoryInit failed: ${t.message}")
-            -1
-        }
-    }
-
-    fun directorySearchSafe(query: String, group: String): List<AdultSite>? {
-        if (!loaded) return null
-        return try {
-            parseSites(directorySearch(query, group))
-        } catch (t: Throwable) {
-            Log.w(TAG, "directorySearch failed: ${t.message}")
-            null
-        }
-    }
-
     fun parseVideoItems(raw: String): List<VideoItem> {
         if (raw.isBlank()) return emptyList()
         val arr = JSONArray(raw)
@@ -105,28 +82,6 @@ object NativeCore {
                     quality = o.optString("quality"),
                     views = o.optString("views"),
                     isFavorite = o.optBoolean("isFavorite", false)
-                )
-            )
-        }
-        return list
-    }
-
-    fun parseSites(raw: String): List<AdultSite> {
-        if (raw.isBlank()) return emptyList()
-        val arr = JSONArray(raw)
-        val list = ArrayList<AdultSite>(arr.length())
-        for (i in 0 until arr.length()) {
-            val o = arr.optJSONObject(i) ?: continue
-            list.add(
-                AdultSite(
-                    siteId = o.optString("siteId"),
-                    name = o.optString("name"),
-                    url = o.optString("url"),
-                    reviewUrl = o.optString("reviewUrl"),
-                    description = o.optString("description"),
-                    categoryId = o.optString("categoryId"),
-                    categoryTitle = o.optString("categoryTitle"),
-                    type = o.optString("type")
                 )
             )
         }

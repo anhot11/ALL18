@@ -37,17 +37,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.lifecycleScope
 import com.all18.nativeapp.core.repository.PhotoRepository
-import com.all18.nativeapp.core.model.AdultSite
-import com.all18.nativeapp.ui.directory.DirectoryScreen
-import com.all18.nativeapp.ui.directory.DirectoryViewModel
-import com.all18.nativeapp.ui.browser.InAppBrowserScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 enum class MainTab(val title: String) {
     AllTube("AllTube"),
     TikTok("TikTok"),
-    Directory("Directorio"),
     X("𝕏"),
     Profile("Perfil")
 }
@@ -55,12 +50,14 @@ enum class MainTab(val title: String) {
 class MainActivity : ComponentActivity() {
     private val allTubeViewModel: AllTubeViewModel by viewModels()
     private val tikTokViewModel: TikTokViewModel by viewModels()
-    private val directoryViewModel: DirectoryViewModel by viewModels()
     private val xFeedViewModel: XFeedViewModel by viewModels()
     private val profileViewModel: ProfileViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        com.all18.nativeapp.core.repository.UserLibraryRepository.init(this)
+        com.all18.nativeapp.core.network.AppNetworkClient.init(this)
 
         // Initialize Coil ImageLoader with AppNetworkClient (DoH / ISP bypass for all thumbnails)
         val imageLoader = coil.ImageLoader.Builder(this)
@@ -79,19 +76,12 @@ class MainActivity : ComponentActivity() {
             All18NativeTheme {
                 var selectedTab by remember { mutableStateOf(MainTab.AllTube) }
                 var activeWatchingVideo by remember { mutableStateOf<VideoItem?>(null) }
-                var activeInAppBrowserSite by remember { mutableStateOf<AdultSite?>(null) }
                 var isFullscreenMediaActive by remember { mutableStateOf(false) }
 
                 if (activeWatchingVideo != null) {
                     WatchScreen(
                         video = activeWatchingVideo!!,
                         onBack = { activeWatchingVideo = null }
-                    )
-                } else if (activeInAppBrowserSite != null) {
-                    InAppBrowserScreen(
-                        url = activeInAppBrowserSite!!.url,
-                        title = activeInAppBrowserSite!!.name,
-                        onClose = { activeInAppBrowserSite = null }
                     )
                 } else {
                     Scaffold(
@@ -181,14 +171,6 @@ class MainActivity : ComponentActivity() {
                                                                 )
                                                             }
                                                         }
-                                                        MainTab.Directory -> {
-                                                            Icon(
-                                                                imageVector = Icons.Default.Explore,
-                                                                contentDescription = "Directorio",
-                                                                modifier = Modifier.size(24.dp),
-                                                                tint = if (isSelected) PornhubOrange else Color(0xFF777777)
-                                                            )
-                                                        }
                                                         MainTab.X -> {
                                                             Icon(
                                                                 painter = painterResource(id = R.drawable.ic_x_logo),
@@ -227,19 +209,12 @@ class MainActivity : ComponentActivity() {
                                         AllTubeScreen(
                                             viewModel = allTubeViewModel,
                                             onNavigateToProfile = { selectedTab = MainTab.Profile },
-                                            onNavigateToDirectory = { selectedTab = MainTab.Directory },
                                             onVideoClick = { video -> activeWatchingVideo = video }
                                         )
                                     }
                                     MainTab.TikTok -> {
                                         TikTokScreen(
                                             viewModel = tikTokViewModel
-                                        )
-                                    }
-                                    MainTab.Directory -> {
-                                        DirectoryScreen(
-                                            viewModel = directoryViewModel,
-                                            onOpenSite = { site -> activeInAppBrowserSite = site }
                                         )
                                     }
                                     MainTab.X -> {

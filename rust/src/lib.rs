@@ -1,11 +1,10 @@
-pub mod directory;
 pub mod feed;
 pub mod photos;
 pub mod stream;
 pub mod util;
 
 use jni::objects::{JObject, JString};
-use jni::sys::{jint, jstring};
+use jni::sys::jstring;
 use jni::JNIEnv;
 
 pub fn parse_feed_json(source: &str, html: &str, base_url: &str) -> String {
@@ -73,35 +72,6 @@ pub extern "system" fn Java_com_all18_nativeapp_core_native_NativeCore_parsePhot
         let s = jstring_to_string(&mut env, &source);
         let h = jstring_to_string(&mut env, &html);
         parse_photos_json(&s, &h)
-    }))
-    .unwrap_or_else(|_| "[]".to_string());
-    string_to_jstring(&mut env, result)
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_all18_nativeapp_core_native_NativeCore_directoryInit(
-    mut env: JNIEnv,
-    _class: JObject,
-    json: JString,
-) -> jint {
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let j = jstring_to_string(&mut env, &json);
-        directory::init(&j)
-    }))
-    .unwrap_or(-1)
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_all18_nativeapp_core_native_NativeCore_directorySearch(
-    mut env: JNIEnv,
-    _class: JObject,
-    query: JString,
-    group: JString,
-) -> jstring {
-    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let q = jstring_to_string(&mut env, &query);
-        let g = jstring_to_string(&mut env, &group);
-        directory::search(&q, &g)
     }))
     .unwrap_or_else(|_| "[]".to_string());
     string_to_jstring(&mut env, result)

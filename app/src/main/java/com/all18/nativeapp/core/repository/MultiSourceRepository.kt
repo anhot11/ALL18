@@ -8,6 +8,8 @@ import com.all18.nativeapp.core.extractor.PornComExtractor
 import com.all18.nativeapp.core.extractor.PornTrexExtractor
 import com.all18.nativeapp.core.extractor.PornhubExtractor
 import com.all18.nativeapp.core.extractor.RedtubeExtractor
+import com.all18.nativeapp.core.extractor.SunPornoExtractor
+import com.all18.nativeapp.core.extractor.TNAFlixExtractor
 import com.all18.nativeapp.core.extractor.XHamsterExtractor
 import com.all18.nativeapp.core.extractor.XNXXExtractor
 import com.all18.nativeapp.core.extractor.XVideosExtractor
@@ -38,7 +40,9 @@ object MultiSourceRepository {
         "Porn300",
         "PornTrex",
         "JustPorn",
-        "Porn.com"
+        "Porn.com",
+        "TNAFlix",
+        "SunPorno"
     )
 
     fun triggerReload(): Int = FeedFreshnessManager.nextReloadCycle()
@@ -61,6 +65,8 @@ object MultiSourceRepository {
             "PornTrex", "porntrex" -> PornTrexExtractor.getFeed(FeedFreshnessManager.getEffectivePage("PornTrex", page), category)
             "JustPorn", "Justporn" -> JustPornExtractor.getFeed(FeedFreshnessManager.getEffectivePage("JustPorn", page), category)
             "Porn.com", "Porncom" -> PornComExtractor.getFeed(FeedFreshnessManager.getEffectivePage("Porn.com", page), category)
+            "TNAFlix", "tnaflix" -> TNAFlixExtractor.getFeed(FeedFreshnessManager.getEffectivePage("TNAFlix", page), category)
+            "SunPorno", "sunporno" -> SunPornoExtractor.getFeed(FeedFreshnessManager.getEffectivePage("SunPorno", page), category)
             else -> {
                 fetchMultiSourceFeed(page, category)
             }
@@ -79,7 +85,9 @@ object MultiSourceRepository {
             "Porn300" to suspend { Porn300Extractor.getFeed(FeedFreshnessManager.getEffectivePage("Porn300", page), category) },
             "PornTrex" to suspend { PornTrexExtractor.getFeed(FeedFreshnessManager.getEffectivePage("PornTrex", page), category) },
             "JustPorn" to suspend { JustPornExtractor.getFeed(FeedFreshnessManager.getEffectivePage("JustPorn", page), category) },
-            "Porn.com" to suspend { PornComExtractor.getFeed(FeedFreshnessManager.getEffectivePage("Porn.com", page), category) }
+            "Porn.com" to suspend { PornComExtractor.getFeed(FeedFreshnessManager.getEffectivePage("Porn.com", page), category) },
+            "TNAFlix" to suspend { TNAFlixExtractor.getFeed(FeedFreshnessManager.getEffectivePage("TNAFlix", page), category) },
+            "SunPorno" to suspend { SunPornoExtractor.getFeed(FeedFreshnessManager.getEffectivePage("SunPorno", page), category) }
         )
 
         val results = Collections.synchronizedList(mutableListOf<List<VideoItem>>())
@@ -118,6 +126,8 @@ object MultiSourceRepository {
             "PornTrex", "porntrex" -> PornTrexExtractor.search(query, page)
             "JustPorn", "Justporn" -> JustPornExtractor.search(query, page)
             "Porn.com", "Porncom" -> PornComExtractor.search(query, page)
+            "TNAFlix", "tnaflix" -> TNAFlixExtractor.search(query, page)
+            "SunPorno", "sunporno" -> SunPornoExtractor.search(query, page)
             else -> {
                 fetchMultiSourceSearch(query, page)
             }
@@ -136,7 +146,9 @@ object MultiSourceRepository {
             "Porn300" to suspend { Porn300Extractor.search(query, page) },
             "PornTrex" to suspend { PornTrexExtractor.search(query, page) },
             "JustPorn" to suspend { JustPornExtractor.search(query, page) },
-            "Porn.com" to suspend { PornComExtractor.search(query, page) }
+            "Porn.com" to suspend { PornComExtractor.search(query, page) },
+            "TNAFlix" to suspend { TNAFlixExtractor.search(query, page) },
+            "SunPorno" to suspend { SunPornoExtractor.search(query, page) }
         )
 
         val results = Collections.synchronizedList(mutableListOf<List<VideoItem>>())
@@ -173,6 +185,8 @@ object MultiSourceRepository {
             video.source.equals("JustPorn", ignoreCase = true) || video.source.equals("Justporn", ignoreCase = true) -> JustPornExtractor.extractStreamUrl(video)
             video.source.equals("Porn.com", ignoreCase = true) || video.source.equals("Porncom", ignoreCase = true) -> PornComExtractor.extractStreamUrl(video)
             video.source.equals("XNXX", ignoreCase = true) -> XNXXExtractor.extractStreamUrl(video)
+            video.source.equals("TNAFlix", ignoreCase = true) -> TNAFlixExtractor.extractStreamUrl(video)
+            video.source.equals("SunPorno", ignoreCase = true) -> SunPornoExtractor.extractStreamUrl(video)
             else -> XVideosExtractor.extractStreamUrl(video)
         }
     }
@@ -189,6 +203,8 @@ object MultiSourceRepository {
             video.source.equals("RedTube", ignoreCase = true) || video.source.equals("Redtube", ignoreCase = true) -> RedtubeExtractor.extractStreamQualities(video)
             video.source.equals("Porn.com", ignoreCase = true) || video.source.equals("Porncom", ignoreCase = true) -> PornComExtractor.extractStreamQualities(video)
             video.source.equals("XNXX", ignoreCase = true) -> XNXXExtractor.extractStreamQualities(video)
+            video.source.equals("TNAFlix", ignoreCase = true) -> TNAFlixExtractor.extractStreamQualities(video)
+            video.source.equals("SunPorno", ignoreCase = true) -> SunPornoExtractor.extractStreamQualities(video)
             else -> XVideosExtractor.extractStreamQualities(video)
         }
     }
