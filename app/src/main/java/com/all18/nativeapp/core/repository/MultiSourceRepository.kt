@@ -17,6 +17,7 @@ import com.all18.nativeapp.core.extractor.YouJizzExtractor
 import com.all18.nativeapp.core.extractor.YouPornExtractor
 import com.all18.nativeapp.core.model.StreamQuality
 import com.all18.nativeapp.core.model.VideoItem
+import com.all18.nativeapp.core.recommendation.RecommendationRepository
 import com.all18.nativeapp.core.util.FeedFreshnessManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -51,11 +52,10 @@ object MultiSourceRepository {
 
     suspend fun getFeed(source: String, page: Int, category: String): List<VideoItem> = withContext(Dispatchers.IO) {
         val nicheCategories = setOf("hentai", "cosplay", "asiático", "asiatico", "bdsm", "lésbico", "lesbico", "cómics", "comics", "maduras", "pov", "negras", "indio", "latinas")
-        if (category.lowercase() in nicheCategories) {
-            return@withContext search(source, category, page)
-        }
-
-        when (source) {
+        val raw = if (category.lowercase() in nicheCategories) {
+            searchRaw(source, category, page)
+        } else {
+            when (source) {
             "Pornhub" -> PornhubExtractor.getFeed(FeedFreshnessManager.getEffectivePage("Pornhub", page), category)
             "xHamster", "xhamster" -> XHamsterExtractor.getFeed(FeedFreshnessManager.getEffectivePage("xHamster", page), category)
             "XVideos" -> XVideosExtractor.getFeed(FeedFreshnessManager.getEffectivePage("XVideos", page), category)
@@ -74,6 +74,8 @@ object MultiSourceRepository {
                 fetchMultiSourceFeed(page, category)
             }
         }
+        }
+        RecommendationRepository.rank(raw, category)
     }
 
     private suspend fun fetchMultiSourceFeed(page: Int, category: String): List<VideoItem> = coroutineScope {
@@ -118,6 +120,10 @@ object MultiSourceRepository {
     }
 
     suspend fun search(source: String, query: String, page: Int): List<VideoItem> = withContext(Dispatchers.IO) {
+        RecommendationRepository.rank(searchRaw(source, query, page), category = "")
+    }
+
+    private suspend fun searchRaw(source: String, query: String, page: Int): List<VideoItem> = withContext(Dispatchers.IO) {
         when (source) {
             "Pornhub" -> PornhubExtractor.search(query, page)
             "xHamster", "xhamster" -> XHamsterExtractor.search(query, page)

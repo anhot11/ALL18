@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import com.all18.nativeapp.core.model.TikTokItem
 import com.all18.nativeapp.core.model.VideoItem
 import com.all18.nativeapp.core.model.XPostItem
+import com.all18.nativeapp.core.recommendation.RecommendationRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -103,6 +104,7 @@ object UserLibraryRepository {
         if (isLiked) {
             if (index == -1) {
                 current.add(0, video.copy(isFavorite = true))
+                RecommendationRepository.recordLike(video)
             }
         } else {
             if (index != -1) {
@@ -119,6 +121,7 @@ object UserLibraryRepository {
         if (isSaved) {
             if (index == -1) {
                 current.add(0, video)
+                RecommendationRepository.recordSave(video)
             }
         } else {
             if (index != -1) {
@@ -143,6 +146,7 @@ object UserLibraryRepository {
         current.add(0, video)
         _historyVideos.value = if (current.size > 80) current.take(80) else current
         persistHistory()
+        RecommendationRepository.recordView(video)
     }
 
     fun removeHistoryVideo(video: VideoItem) {

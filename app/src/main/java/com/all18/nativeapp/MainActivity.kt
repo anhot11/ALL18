@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import com.all18.nativeapp.core.disguise.DisguiseManager
 import com.all18.nativeapp.core.disguise.DisguiseMode
 import com.all18.nativeapp.core.model.VideoItem
+import com.all18.nativeapp.core.recommendation.RecommendationRepository
 import com.all18.nativeapp.ui.alltube.AllTubeScreen
 import com.all18.nativeapp.ui.alltube.AllTubeViewModel
 import com.all18.nativeapp.ui.theme.*
@@ -68,6 +69,7 @@ class MainActivity : ComponentActivity() {
         com.all18.nativeapp.core.network.AppNetworkClient.init(this)
         VaultRepository.init(this)
         DisguiseManager.init(this)
+        RecommendationRepository.init(this)
 
         // Initialize Coil ImageLoader with AppNetworkClient (DoH / ISP bypass for all thumbnails)
         val imageLoader = coil.ImageLoader.Builder(this)

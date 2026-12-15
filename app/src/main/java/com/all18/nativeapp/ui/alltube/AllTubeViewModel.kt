@@ -3,6 +3,7 @@ package com.all18.nativeapp.ui.alltube
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.all18.nativeapp.core.model.VideoItem
+import com.all18.nativeapp.core.recommendation.RecommendationRepository
 import com.all18.nativeapp.core.repository.MultiSourceRepository
 import com.all18.nativeapp.core.util.FeedFreshnessManager
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,6 +77,9 @@ class AllTubeViewModel : ViewModel() {
 
     fun search(query: String) {
         _searchQuery.value = query
+        if (query.isNotBlank()) {
+            RecommendationRepository.recordSearch(query, _selectedSource.value, _selectedCategory.value)
+        }
         viewModelScope.launch {
             _uiState.value = AllTubeUiState.Loading
             currentVideos.clear()

@@ -51,6 +51,8 @@ object FeedFreshnessManager {
 
     fun isSeen(id: String): Boolean = seenIds.contains(id)
 
+    fun getSeenIds(): Set<String> = synchronized(seenIds) { seenIds.toSet() }
+
     /**
      * Calcula la pagina efectiva para una fuente concreta en funcion del ciclo de recarga.
      * Permite que cada fuente empiece en una pagina distinta (1..6) en cada recarga,
