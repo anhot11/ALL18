@@ -84,4 +84,14 @@ class FeedFreshnessManagerTest {
         assertTrue(FeedFreshnessManager.isSeen("$id-1"))
         assertTrue(FeedFreshnessManager.isSeen("$id-2"))
     }
+
+    @Test
+    fun seenSetEvictsOldestBeyondCapacity() {
+        val prefix = "lru_${System.nanoTime()}_"
+        for (i in 0 until 3005) {
+            FeedFreshnessManager.markSeen("$prefix$i")
+        }
+        assertFalse(FeedFreshnessManager.isSeen("${prefix}0"))
+        assertTrue(FeedFreshnessManager.isSeen("${prefix}3004"))
+    }
 }

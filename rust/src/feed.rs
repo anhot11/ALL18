@@ -813,8 +813,15 @@ fn parse_sunporno(html: &str, base_url: &str) -> Vec<VideoItem> {
     let doc = Html::parse_document(html);
     let mut out = Vec::new();
     let mut seen = std::collections::HashSet::new();
-    for el in doc.select(&sel(".list-videos .item, div.item")) {
-        let Some(link) = first(el, "a[href*='/v/']") else { continue };
+    for el in doc.select(&sel(".list-videos .item, div.item, a.item")) {
+        let link = if attr(el, "href").contains("/v/") {
+            el
+        } else {
+            match first(el, "a[href*='/v/']") {
+                Some(l) => l,
+                None => continue,
+            }
+        };
         let href = attr(link, "href");
         if href.is_empty() {
             continue;

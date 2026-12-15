@@ -53,7 +53,36 @@ def parse_cpuinfo(text):
             m = re.search(r"([0-9.]+)%", line)
             if m:
                 return float(m.group(1))
-    return 0.0
+    return None
+
+
+def get_cpu_pct():
+    val = parse_cpuinfo(shell("dumpsys", "cpuinfo"))
+    if val is not None and val > 0:
+        return val
+    top = shell("top", "-b", "-n", "1")
+    for line in top.splitlines():
+        if PKG in line:
+            parts = line.split()
+            for p in parts:
+                if p.endswith("%"):
+                    try:
+                        return float(p[:-1])
+                    except ValueError:
+                        pass
+            if len(parts) >= 9:
+                try:
+                    return float(parts[8])
+                except ValueError:
+                    pass
+    return val or 0.0
+
+
+def parse_thermalservice(text):
+    out = []
+    for m in re.finditer(r"Temperature\{mValue=([0-9.]+), mType=(\d+), mName=([^,}]+)", text):
+        out.append({"name": m.group(3), "type": int(m.group(2)), "c": float(m.group(1))})
+    return out
 
 
 def parse_gfxinfo(text):
@@ -75,13 +104,14 @@ def parse_gfxinfo(text):
 def sample():
     battery = shell("dumpsys", "battery")
     mem = shell("dumpsys", "meminfo", PKG)
-    cpu = shell("dumpsys", "cpuinfo")
+    thermal = shell("dumpsys", "thermalservice")
     return {
         "ts": round(time.time(), 2),
         "batteryTempC": parse_battery_temp(battery),
         "thermalZonesC": parse_thermal_zones(),
+        "thermalService": parse_thermalservice(thermal),
         "pssKb": parse_meminfo(mem),
-        "cpuPct": parse_cpuinfo(cpu),
+        "cpuPct": get_cpu_pct(),
     }
 
 
