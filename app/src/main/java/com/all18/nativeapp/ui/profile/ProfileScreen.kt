@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Note
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -916,7 +917,7 @@ private fun ProfileSettingsContent(
         Spacer(modifier = Modifier.height(8.dp))
 
         SettingsTile(
-            icon = Icons.Default.Note,
+            icon = Icons.AutoMirrored.Filled.Note,
             iconTint = ProfileOrange,
             title = "Nota de texto",
             subtitle = "Icono de nota; pulsa + para entrar a All18",

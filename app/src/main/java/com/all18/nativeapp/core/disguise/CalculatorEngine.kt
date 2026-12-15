@@ -71,11 +71,7 @@ class CalculatorEngine {
     }
 
     fun backspace() {
-        if (resetOnNextDigit) {
-            display = "0"
-            resetOnNextDigit = false
-            return
-        }
+        resetOnNextDigit = false
         display = if (display.length <= 1) "0" else display.dropLast(1)
     }
 
