@@ -49,8 +49,8 @@ class FeedFreshnessManagerTest {
 
     @Test
     fun interweaveAvoidsConsecutiveSameSourceWhenPossible() {
-        val a = (1..5).map { video("a$it", "Pornhub", "Alpha unique title number $it") }
-        val b = (1..5).map { video("b$it", "XVideos", "Beta unique title number $it") }
+        val a = (1..5).map { video("a$it", "Pornhub", "Alpha clip number $it") }
+        val b = (1..5).map { video("b$it", "XVideos", "Beta movie scene $it") }
         val result = FeedFreshnessManager.interweaveDiverse(listOf(a, b), cycleSeed = 7)
         assertEquals(10, result.size)
         for (i in 1 until result.size) {
