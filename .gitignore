@@ -58,3 +58,7 @@ app/src/main/jniLibs/
 artifacts/
 !rust/src/bin/
 !rust/src/bin/*.rs
+
+# Python bytecode
+__pycache__/
+*.pyc
