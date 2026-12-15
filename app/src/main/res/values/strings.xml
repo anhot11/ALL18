@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">All18</string>
+    <string name="app_name_calculator">Calculadora</string>
+    <string name="app_name_note">Nota</string>
 </resources>

@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,6 +36,8 @@ import coil.Coil
 import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
+import com.all18.nativeapp.core.disguise.DisguiseManager
+import com.all18.nativeapp.core.disguise.DisguiseMode
 import com.all18.nativeapp.core.model.VideoItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -838,6 +841,7 @@ private fun ProfileSettingsContent(
     onClearTab: (ProfileTab) -> Unit,
     onClose: () -> Unit
 ) {
+    val context = LocalContext.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -875,6 +879,55 @@ private fun ProfileSettingsContent(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = "DISFRAZ / ICONO DE LA APP",
+            color = Color(0xFF666666),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.5.sp
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        SettingsTile(
+            icon = Icons.Default.Apps,
+            iconTint = ProfileOrange,
+            title = "Normal (All18)",
+            subtitle = "Icono y nombre originales",
+            onClick = {
+                DisguiseManager.setMode(context, DisguiseMode.NORMAL)
+                Toast.makeText(context, "Icono cambiado a All18", Toast.LENGTH_SHORT).show()
+            }
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        SettingsTile(
+            icon = Icons.Default.Calculate,
+            iconTint = ProfileBlue,
+            title = "Calculadora",
+            subtitle = "Icono de calculadora; pulsa 0 para entrar a All18",
+            onClick = {
+                DisguiseManager.setMode(context, DisguiseMode.CALCULATOR)
+                Toast.makeText(context, "Icono cambiado a Calculadora", Toast.LENGTH_SHORT).show()
+            }
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        SettingsTile(
+            icon = Icons.Default.Note,
+            iconTint = ProfileOrange,
+            title = "Nota de texto",
+            subtitle = "Icono de nota; pulsa + para entrar a All18",
+            onClick = {
+                DisguiseManager.setMode(context, DisguiseMode.NOTE)
+                Toast.makeText(context, "Icono cambiado a Nota", Toast.LENGTH_SHORT).show()
+            }
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
 
         Text(
             text = "ALMACENAMIENTO Y CACHÉ",

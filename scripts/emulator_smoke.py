@@ -83,6 +83,48 @@ def find_node(nodes, *, desc=None, text=None, contains=None, cls=None):
     return None
 
 
+def find_clickable_text(nodes, text):
+    matches = [n for n in nodes if n["text"] == text]
+    for n in matches:
+        if n.get("clickable"):
+            return n
+    return matches[-1] if matches else None
+
+
+def open_settings_and_tap(out_dir, option_text):
+    xml = dump_ui(out_dir, "disguise-nav")
+    nodes = parse_nodes(xml)
+    profile = find_node(nodes, desc="Perfil")
+    if profile is not None:
+        tap_node(profile)
+        time.sleep(4)
+    xml = dump_ui(out_dir, "disguise-nav")
+    nodes = parse_nodes(xml)
+    settings = find_node(nodes, desc="Ajustes")
+    if settings is None:
+        return False
+    tap_node(settings)
+    time.sleep(3)
+    for _ in range(5):
+        xml = dump_ui(out_dir, "disguise-settings")
+        nodes = parse_nodes(xml)
+        node = find_node(nodes, text=option_text)
+        if node is not None:
+            tap_node(node)
+            time.sleep(2)
+            return True
+        shell("input", "swipe", "540", "1800", "540", "700", "300")
+        time.sleep(2)
+    return False
+
+
+def relaunch_app():
+    shell("am", "force-stop", PKG)
+    time.sleep(1)
+    shell("am", "start", "-W", "-n", ACTIVITY)
+    time.sleep(6)
+
+
 def main():
     if len(sys.argv) < 3:
         print("usage: emulator_smoke.py <apk> <out_dir>")
@@ -238,12 +280,62 @@ def main():
     else:
         print("[search] AllTube search icon not found")
 
+    # Disguise test: Calculator icon/screen -> press 0 to enter All18.
+    disguise_report = {}
+    if open_settings_and_tap(out_dir, "Calculadora"):
+        relaunch_app()
+        ok = screenshot(os.path.join(out_dir, "08-calculator-disguise.png"))
+        xml = dump_ui(out_dir, "08-calculator-disguise")
+        nodes = parse_nodes(xml)
+        texts = [n["text"] for n in nodes if n["text"]][:12]
+        zero = find_clickable_text(nodes, "0")
+        entered = False
+        if zero is not None:
+            tap_node(zero)
+            time.sleep(5)
+            xml = dump_ui(out_dir, "09-calculator-entered")
+            nodes2 = parse_nodes(xml)
+            entered = find_node(nodes2, text="all") is not None or find_node(nodes2, desc="Vault") is not None
+            screenshot(os.path.join(out_dir, "09-calculator-entered.png"))
+        disguise_report["calculator"] = {"screenshot": ok, "texts": texts, "entered": entered}
+        print(f"[disguise] calculator screenshot={ok} entered={entered} texts={texts[:5]}")
+    else:
+        print("[disguise] calculator option not found")
+
+    # Disguise test: Note icon/screen -> press + to enter All18.
+    if open_settings_and_tap(out_dir, "Nota de texto"):
+        relaunch_app()
+        ok = screenshot(os.path.join(out_dir, "10-note-disguise.png"))
+        xml = dump_ui(out_dir, "10-note-disguise")
+        nodes = parse_nodes(xml)
+        texts = [n["text"] for n in nodes if n["text"]][:12]
+        plus = find_node(nodes, desc="Agregar nota")
+        if plus is None:
+            plus = find_clickable_text(nodes, "+")
+        entered = False
+        if plus is not None:
+            tap_node(plus)
+            time.sleep(5)
+            xml = dump_ui(out_dir, "11-note-entered")
+            nodes2 = parse_nodes(xml)
+            entered = find_node(nodes2, text="all") is not None or find_node(nodes2, desc="Vault") is not None
+            screenshot(os.path.join(out_dir, "11-note-entered.png"))
+        disguise_report["note"] = {"screenshot": ok, "texts": texts, "entered": entered}
+        print(f"[disguise] note screenshot={ok} entered={entered} texts={texts[:5]}")
+    else:
+        print("[disguise] note option not found")
+
+    # Restore normal icon for future launches.
+    open_settings_and_tap(out_dir, "Normal (All18)")
+    report["disguise"] = disguise_report
+
     logcat = adb("logcat", "-d", "-v", "time")
     with open(os.path.join(out_dir, "logcat.txt"), "w", encoding="utf-8") as f:
         f.write(logcat)
     crashes = [line for line in logcat.splitlines() if "FATAL EXCEPTION" in line or f"Process: {PKG}" in line]
     report["crashes"] = crashes
-    report["ok"] = len(crashes) == 0 and all(s.get("screenshot") for s in report["steps"])
+    disguise_ok = all(v.get("entered") for v in disguise_report.values()) if disguise_report else False
+    report["ok"] = len(crashes) == 0 and all(s.get("screenshot") for s in report["steps"]) and disguise_ok
 
     with open(os.path.join(out_dir, "emulator-report.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2, ensure_ascii=False)

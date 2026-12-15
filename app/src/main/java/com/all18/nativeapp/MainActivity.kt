@@ -20,6 +20,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.all18.nativeapp.core.disguise.DisguiseManager
+import com.all18.nativeapp.core.disguise.DisguiseMode
 import com.all18.nativeapp.core.model.VideoItem
 import com.all18.nativeapp.ui.alltube.AllTubeScreen
 import com.all18.nativeapp.ui.alltube.AllTubeViewModel
@@ -39,6 +41,8 @@ import androidx.lifecycle.lifecycleScope
 import com.all18.nativeapp.core.repository.PhotoRepository
 import com.all18.nativeapp.core.vault.VaultItem
 import com.all18.nativeapp.core.vault.VaultRepository
+import com.all18.nativeapp.ui.disguise.CalculatorDisguiseScreen
+import com.all18.nativeapp.ui.disguise.NoteDisguiseScreen
 import com.all18.nativeapp.ui.vault.VaultScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -63,6 +67,7 @@ class MainActivity : ComponentActivity() {
         com.all18.nativeapp.core.repository.UserLibraryRepository.init(this)
         com.all18.nativeapp.core.network.AppNetworkClient.init(this)
         VaultRepository.init(this)
+        DisguiseManager.init(this)
 
         // Initialize Coil ImageLoader with AppNetworkClient (DoH / ISP bypass for all thumbnails)
         val imageLoader = coil.ImageLoader.Builder(this)
@@ -79,6 +84,15 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             All18NativeTheme {
+                val disguiseMode = remember { DisguiseManager.getMode(this@MainActivity) }
+                var showDisguise by remember { mutableStateOf(disguiseMode != DisguiseMode.NORMAL) }
+                if (showDisguise) {
+                    when (disguiseMode) {
+                        DisguiseMode.CALCULATOR -> CalculatorDisguiseScreen(onEnterAll18 = { showDisguise = false })
+                        DisguiseMode.NOTE -> NoteDisguiseScreen(onEnterAll18 = { showDisguise = false })
+                        else -> showDisguise = false
+                    }
+                } else {
                 var selectedTab by remember { mutableStateOf(MainTab.AllTube) }
                 var activeWatchingVideo by remember { mutableStateOf<VideoItem?>(null) }
                 var activeVaultVideo by remember { mutableStateOf<VaultItem?>(null) }
@@ -272,6 +286,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                }
                 }
             }
         }
