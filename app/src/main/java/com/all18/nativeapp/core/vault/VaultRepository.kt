@@ -151,9 +151,11 @@ object VaultRepository {
     /** Fire-and-forget download that survives screen navigation. */
     fun enqueueVideoDownload(context: Context, video: VideoItem, streamUrl: String) {
         if (isVideoDownloaded(video.id) || _progress.value.containsKey(video.id)) return
+        Log.d(TAG, "Enqueue video ${video.id} source=${video.source} url=${streamUrl.take(120)}")
         val appContext = context.applicationContext
         downloadScope.launch {
-            downloadVideo(appContext, video, streamUrl)
+            val result = downloadVideo(appContext, video, streamUrl)
+            Log.d(TAG, "Video ${video.id} result=${result.isSuccess} err=${result.exceptionOrNull()?.message}")
         }
     }
 
@@ -187,6 +189,7 @@ object VaultRepository {
         val dir = videosDir(context)
         val tempFile = File(dir, "${sanitize(video.id)}.part")
         val isHls = streamUrl.contains(".m3u8", ignoreCase = true)
+        Log.d(TAG, "Download start ${video.id} hls=$isHls")
         try {
             setProgress(video.id, 0f)
             val isFmp4 = if (isHls) {
@@ -224,6 +227,7 @@ object VaultRepository {
             _videos.value = listOf(item) + _videos.value.filter { it.id != item.id }
             persist()
             setProgress(video.id, 1f)
+            Log.d(TAG, "Download complete ${video.id} bytes=${finalFile.length()}")
             Result.success(item)
         } catch (e: Exception) {
             Log.e(TAG, "Error downloading video ${video.id}: ${e.message}", e)

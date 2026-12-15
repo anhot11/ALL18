@@ -58,6 +58,7 @@ def parse_nodes(xml_path):
             "desc": el.attrib.get("content-desc", ""),
             "cls": el.attrib.get("class", ""),
             "clickable": el.attrib.get("clickable", "false") == "true",
+            "enabled": el.attrib.get("enabled", "true") == "true",
             "cx": (x1 + x2) // 2,
             "cy": (y1 + y2) // 2,
             "x1": x1, "y1": y1, "x2": x2, "y2": y2,
@@ -158,12 +159,20 @@ def main():
         time.sleep(12)
         xml = dump_ui(out_dir, "06-vault-before")
         nodes = parse_nodes(xml)
-        dl = find_node(nodes, desc="Descargar")
+        dl = None
+        for _ in range(12):
+            xml = dump_ui(out_dir, "06-vault-before")
+            nodes = parse_nodes(xml)
+            candidate = find_node(nodes, desc="Descargar")
+            if candidate is not None and candidate.get("enabled", True):
+                dl = candidate
+                break
+            time.sleep(3)
         if dl is not None:
             tap_node(dl)
             print("[vault] download tapped")
         else:
-            print("[vault] download button not found")
+            print("[vault] download button not found or disabled")
         time.sleep(3)
         shell("input", "keyevent", "4")  # back to AllTube (download continues in background)
         time.sleep(3)
