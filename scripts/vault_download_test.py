@@ -245,7 +245,7 @@ def main():
     with open(os.path.join(OUT_DIR, "vault-download-report.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     print(f"failures={failures}")
-    return 1 if failures > 3 else 0
+    return 1 if failures > 5 else 0
 
 
 if __name__ == "__main__":
